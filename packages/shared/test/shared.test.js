@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import * as data from '../src/data/index.js'
+import {
+  buildQueue, cardStatus, computeStats, createNuti, explainGrammar, grade, orderingTokens, schedule, searchWords,
+} from '../src/index.js'
+
+const memoryStorage = () => {
+  const map = new Map()
+  return {
+    getItem: async (key) => map.get(key) ?? null,
+    setItem: async (key, value) => void map.set(key, value),
+    removeItem: async (key) => void map.delete(key),
+  }
+}
+
+test('lặp lại ngắt quãng tăng dần và quay lại khi quên', () => {
+  const now = new Date('2026-12-25T08:00:00Z')
+  const first = schedule({}, 'good', now)
+  assert.equal(first.interval, 1)
+  const second = schedule(first, 'good', now)
+  assert.ok(second.interval > first.interval)
+  assert.equal(schedule({}, 'easy', now).interval, 4)
+  const lapsed = schedule({ interval: 30, ease: 2.5, reps: 5 }, 'again', now)
+  assert.ok(lapsed.interval < 1)
+  assert.equal(lapsed.lapses, 1)
+  assert.equal(cardStatus({ interval: 30, reps: 5 }), 'mastered')
+  for (const card of [{}, { interval: 1 }, { interval: 40, ease: 1.3 }]) {
+    const steps = ['again', 'hard', 'good', 'easy'].map((rating) => schedule(card, rating, now).interval)
+    assert.deepEqual(steps, [...steps].sort((a, b) => a - b))
+  }
+})
+
+test('mọi câu hỏi mẫu đều chấm đúng đáp án của chính nó', () => {
+  for (const question of data.questions) {
+    const response = {
+      matching: () => Object.fromEntries(question.pairs.map((pair) => [pair.left, pair.right])),
+      ordering: () => orderingTokens(question).sort((a, b) => a.id - b.id),
+    }[question.type]?.() ?? question.answer.split('|')[0]
+    assert.equal(grade(question, response), true, question.id)
+    assert.equal(grade(question, question.type === 'matching' ? {} : question.type === 'ordering' ? [] : 'sai'), false, question.id)
+    if (question.options.length) assert.ok(question.options.includes(question.answer), question.id)
+  }
+})
+
+test('dữ liệu mẫu liên kết hợp lệ', () => {
+  const ids = (list) => new Set(list.map((item) => item.id))
+  const [courses, chapters, exercises] = [data.courses, data.chapters, data.exercises].map(ids)
+  for (const lesson of data.lessons) {
+    assert.ok(courses.has(lesson.courseId) && chapters.has(lesson.chapterId) && exercises.has(lesson.exerciseId), lesson.id)
+  }
+  const known = new Set(data.words.map((word) => word.word))
+  for (const set of data.wordSets) for (const word of set.words) assert.ok(known.has(word), word)
+  for (const list of [data.words, data.lessons, data.questions]) assert.equal(ids(list).size, list.length)
+})
+
+test('chấm bài chấp nhận dạng rút gọn và dấu câu', () => {
+  assert.ok(grade({ type: 'translation', answer: 'I am here' }, "I'm here!"))
+  assert.ok(!grade({ type: 'translation', answer: 'I am here' }, 'I am there'))
+})
+
+test('tìm kiếm không cần dấu tiếng Việt', () => {
+  assert.equal(searchWords(data.words, 'biet on')[0].word, 'grateful')
+  assert.equal(searchWords(data.words, 'dam phan')[0].word, 'negotiate')
+})
+
+test('nhận diện cấu trúc ngữ pháp', () => {
+  const titles = (text) => explainGrammar(text).map((item) => item.title)
+  assert.ok(titles('If it rains, we will stay home.').includes('Câu điều kiện loại 1'))
+  assert.ok(titles('I have lived in Hanoi for five years.').includes('Hiện tại hoàn thành'))
+  assert.deepEqual(titles('The view was breathtaking.'), [])
+})
+
+test('thống kê của tài khoản demo khớp dữ liệu', () => {
+  const seed = data.buildUserSeed()
+  const stats = computeStats({ ...seed, settings: seed.settings[0] })
+  assert.equal(stats.streak, 14)
+  assert.equal(stats.todayMinutes, 20)
+  assert.equal(stats.vocabulary.total, seed.vocabulary.length)
+  assert.ok(buildQueue(seed.vocabulary).length > 0)
+})
+
+test('dịch vụ demo: ghi song song, tách dữ liệu theo người dùng', async () => {
+  const nuti = createNuti({ storage: memoryStorage() })
+  await nuti.auth.init()
+  await nuti.auth.signUp({ name: 'Lan', email: 'lan@example.com' })
+  const { vocabulary } = nuti.collections
+  await Promise.all(data.words.slice(0, 5).map((word) => nuti.study.saveWord(word)))
+  assert.equal(vocabulary.getSnapshot().items.length, 5)
+  assert.equal((await nuti.study.saveWord(data.words[0])).added, false)
+  await nuti.auth.signOut()
+  await nuti.auth.signInDemo()
+  await vocabulary.load()
+  assert.equal(vocabulary.getSnapshot().items.length, data.buildUserSeed().vocabulary.length)
+  await nuti.auth.signIn({ email: 'lan@example.com' })
+  await vocabulary.load()
+  assert.equal(vocabulary.getSnapshot().items.length, 5)
+})
+
+test('bộ dịch mẫu không bịa câu chưa biết', async () => {
+  const nuti = createNuti({ storage: memoryStorage() })
+  const known = await nuti.translate({ text: 'I am grateful for your support.', from: 'en', to: 'vi' })
+  assert.equal(known.result, 'Tôi biết ơn sự hỗ trợ của bạn.')
+  const mixed = await nuti.translate({ text: 'I am grateful for your support. Zebras paint clouds.', from: 'en', to: 'vi' })
+  assert.equal(mixed.quality, 'partial')
+  assert.deepEqual(mixed.missing, ['Zebras paint clouds.'])
+})

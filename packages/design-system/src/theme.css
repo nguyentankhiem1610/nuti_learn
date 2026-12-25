@@ -1,0 +1,100 @@
+/* Tệp sinh tự động từ tokens.js. Sửa tokens.js rồi chạy "npm run tokens". */
+:root {
+  color-scheme: light;
+  --nuti-canvas: #F8FAFC;
+  --nuti-surface: #FFFFFF;
+  --nuti-sunken: #F1F5F9;
+  --nuti-line: #E2E8F0;
+  --nuti-line-strong: #CBD5E1;
+  --nuti-ink: #0F172A;
+  --nuti-body: #334155;
+  --nuti-muted: #64748B;
+  --nuti-primary: #2563EB;
+  --nuti-primary-hover: #1D4ED8;
+  --nuti-on-primary: #FFFFFF;
+  --nuti-primary-soft: #EFF6FF;
+  --nuti-primary-line: #BFDBFE;
+  --nuti-primary-ink: #1D4ED8;
+  --nuti-secondary: #6366F1;
+  --nuti-secondary-soft: #EEF2FF;
+  --nuti-secondary-ink: #4338CA;
+  --nuti-accent: #22C55E;
+  --nuti-accent-soft: #F0FDF4;
+  --nuti-accent-ink: #15803D;
+  --nuti-warning: #F59E0B;
+  --nuti-warning-soft: #FFFBEB;
+  --nuti-warning-ink: #B45309;
+  --nuti-danger: #DC2626;
+  --nuti-danger-soft: #FEF2F2;
+  --nuti-danger-ink: #B91C1C;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --nuti-canvas: #0B1120;
+  --nuti-surface: #131C2E;
+  --nuti-sunken: #1B2740;
+  --nuti-line: #26344F;
+  --nuti-line-strong: #3B4C6B;
+  --nuti-ink: #F1F5F9;
+  --nuti-body: #CBD5E1;
+  --nuti-muted: #94A3B8;
+  --nuti-primary: #2F6BF0;
+  --nuti-primary-hover: #4B82F5;
+  --nuti-on-primary: #FFFFFF;
+  --nuti-primary-soft: #172A4F;
+  --nuti-primary-line: #2B4A86;
+  --nuti-primary-ink: #93B8FD;
+  --nuti-secondary: #818CF8;
+  --nuti-secondary-soft: #23264D;
+  --nuti-secondary-ink: #B4BCFE;
+  --nuti-accent: #22C55E;
+  --nuti-accent-soft: #11301F;
+  --nuti-accent-ink: #6EE7A0;
+  --nuti-warning: #F59E0B;
+  --nuti-warning-soft: #36280E;
+  --nuti-warning-ink: #FBC55A;
+  --nuti-danger: #DC2626;
+  --nuti-danger-soft: #3B1A1E;
+  --nuti-danger-ink: #FCA5A5;
+}
+
+@theme inline {
+  --color-canvas: var(--nuti-canvas);
+  --color-surface: var(--nuti-surface);
+  --color-sunken: var(--nuti-sunken);
+  --color-line: var(--nuti-line);
+  --color-line-strong: var(--nuti-line-strong);
+  --color-ink: var(--nuti-ink);
+  --color-body: var(--nuti-body);
+  --color-muted: var(--nuti-muted);
+  --color-primary: var(--nuti-primary);
+  --color-primary-hover: var(--nuti-primary-hover);
+  --color-on-primary: var(--nuti-on-primary);
+  --color-primary-soft: var(--nuti-primary-soft);
+  --color-primary-line: var(--nuti-primary-line);
+  --color-primary-ink: var(--nuti-primary-ink);
+  --color-secondary: var(--nuti-secondary);
+  --color-secondary-soft: var(--nuti-secondary-soft);
+  --color-secondary-ink: var(--nuti-secondary-ink);
+  --color-accent: var(--nuti-accent);
+  --color-accent-soft: var(--nuti-accent-soft);
+  --color-accent-ink: var(--nuti-accent-ink);
+  --color-warning: var(--nuti-warning);
+  --color-warning-soft: var(--nuti-warning-soft);
+  --color-warning-ink: var(--nuti-warning-ink);
+  --color-danger: var(--nuti-danger);
+  --color-danger-soft: var(--nuti-danger-soft);
+  --color-danger-ink: var(--nuti-danger-ink);
+}
+
+@theme {
+  --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --shadow-card: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04);
+  --shadow-raised: 0 8px 24px -6px rgb(15 23 42 / 0.12), 0 2px 6px -2px rgb(15 23 42 / 0.06);
+  --shadow-overlay: 0 24px 56px -12px rgb(15 23 42 / 0.3);
+  --ease-nuti: cubic-bezier(0.22, 1, 0.36, 1);
+  --nuti-flip: 480ms;
+}

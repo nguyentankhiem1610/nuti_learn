@@ -1,0 +1,11 @@
+{
+  "name": "@nuti/shared",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": { ".": "./src/index.js", "./react": "./src/react/index.js", "./data": "./src/data/index.js" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "@supabase/supabase-js": "^2.121.0", "zod": "^4.6.7" },
+  "peerDependencies": { "react": ">=19" }
+}

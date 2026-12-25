@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Nuti",
+    "slug": "nuti",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "nuti",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "platforms": ["android"],
+    "android": {
+      "package": "vn.nuti.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#2563EB",
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png"
+      },
+      "permissions": ["android.permission.CAMERA", "android.permission.POST_NOTIFICATIONS"]
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-splash-screen", { "backgroundColor": "#F8FAFC", "image": "./assets/splash.png", "imageWidth": 160, "dark": { "backgroundColor": "#0B1120", "image": "./assets/splash.png" } }],
+      ["expo-camera", { "cameraPermission": "Nuti dùng camera để chụp văn bản bạn muốn dịch.", "recordAudioAndroid": false }],
+      ["expo-image-picker", { "photosPermission": "Nuti cần quyền xem ảnh để dịch văn bản trong ảnh." }],
+      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#2563EB" }],
+      "expo-font"
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+import { createContext, createElement, useContext, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { defaultSettings } from '../data/user.js'
+import { computeStats } from '../logic/stats.js'
+
+const NutiContext = createContext(null)
+
+/** Hook không phụ thuộc DOM hay React Native, nên cả hai ứng dụng dùng chung. */
+export function NutiProvider({ client, children }) {
+  useEffect(() => { client.auth.init() }, [client])
+  return createElement(NutiContext.Provider, { value: client }, children)
+}
+
+export function useNuti() {
+  const client = useContext(NutiContext)
+  if (!client) throw new Error('useNuti phải nằm trong NutiProvider')
+  return client
+}
+
+export function useAuth() {
+  const { auth, mode } = useNuti()
+  const state = useSyncExternalStore(auth.subscribe, auth.getSnapshot, auth.getSnapshot)
+  return { ...state, auth, mode }
+}
+
+export function useCollection(name) {
+  const collection = useNuti().collections[name]
+  const state = useSyncExternalStore(collection.subscribe, collection.getSnapshot, collection.getSnapshot)
+  useEffect(() => {
+    if (state.status === 'idle') collection.load()
+  }, [collection, state.status])
+  return {
+    ...state,
+    loading: state.status === 'idle' || state.status === 'loading',
+    collection,
+  }
+}
+
+/** Gộp trạng thái của nhiều tập dữ liệu để trang chỉ cần một lần kiểm tra. */
+export function combine(...queries) {
+  return {
+    loading: queries.some((query) => query.loading),
+    error: queries.find((query) => query.error)?.error ?? null,
+    retry: () => queries.filter((query) => query.error).forEach((query) => query.collection.load()),
+  }
+}
+
+export function usePublished(name) {
+  const query = useCollection(name)
+  const items = useMemo(() => query.items.filter((item) => item.status === 'published'), [query.items])
+  return { ...query, items }
+}
+
+export function useSettings() {
+  const query = useCollection('settings')
+  const settings = useMemo(() => ({ ...defaultSettings, bio: '', ...query.items[0] }), [query.items])
+  return { ...query, settings, save: (patch) => query.collection.save('settings', query.items.length ? patch : { ...settings, ...patch }) }
+}
+
+export function useStats() {
+  const activities = useCollection('activities')
+  const vocabulary = useCollection('vocabulary')
+  const { settings, ...settingsQuery } = useSettings()
+  const stats = useMemo(
+    () => computeStats({ activities: activities.items, vocabulary: vocabulary.items, settings }),
+    [activities.items, vocabulary.items, settings],
+  )
+  return { ...combine(activities, vocabulary, settingsQuery), stats }
+}

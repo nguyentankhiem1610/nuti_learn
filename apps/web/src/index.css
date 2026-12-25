@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+@import '@nuti/design-system/theme.css';
+
+@layer base {
+  body {
+    @apply bg-canvas text-body font-sans antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply text-ink;
+    text-wrap: balance;
+  }
+  button:not(:disabled), [role='button'], select, summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--nuti-primary);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(15 23 42 / 0.5);
+  }
+}
+
+@utility control {
+  @apply w-full rounded-control border border-line-strong bg-surface px-3.5 text-[15px] text-ink transition-colors placeholder:text-muted hover:border-muted focus:border-primary focus:outline-2 focus:outline-offset-0 focus:outline-primary/25 disabled:cursor-not-allowed disabled:opacity-60;
+  &[aria-invalid='true'] {
+    border-color: var(--nuti-danger);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lật thẻ flashcard */
+.flip-scene { perspective: 1400px; }
+.flip-card { transform-style: preserve-3d; transition: transform var(--nuti-flip) var(--ease-nuti); }
+.flip-card[data-flipped='true'] { transform: rotateY(180deg); }
+.flip-face { backface-visibility: hidden; }
+.flip-back { transform: rotateY(180deg); }
+
+@keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+.animate-enter { animation: enter 240ms var(--ease-nuti); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
