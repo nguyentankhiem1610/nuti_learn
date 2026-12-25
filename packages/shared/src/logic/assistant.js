@@ -1,4 +1,5 @@
-import { fold, searchWords } from '@nuti/shared'
+import { fold } from '../utils/text.js'
+import { searchWords } from './dictionary.js'
 
 const destinations = [
   { terms: ['flashcard', 'the tu', 'on tap'], label: 'Mở Flashcard', to: '/app/flashcards' },
@@ -8,7 +9,7 @@ const destinations = [
   { terms: ['dich'], label: 'Mở Dịch thuật', to: '/app/translate' },
 ]
 
-export const suggestions = ['Tra từ hello', 'Cách ôn flashcard', 'Dịch Hello']
+export const assistantSuggestions = ['Tra từ hello', 'Cách ôn flashcard', 'Dịch Hello']
 
 export async function getAssistantReply(input, { collections, translate }) {
   const text = input.trim()
@@ -28,7 +29,7 @@ export async function getAssistantReply(input, { collections, translate }) {
 
   const lookup = text.match(/^(?:tra\s+từ|nghĩa\s+của|từ\s+vựng)\s*[:：]?\s+(.+)$/iu)
   if (lookup) {
-    await collections.words.load()
+    if (collections.words.getSnapshot().status !== 'ready') await collections.words.load()
     const state = collections.words.getSnapshot()
     if (state.error) throw new Error('Không tải được từ điển.')
     const matches = searchWords(state.items, lookup[1]).slice(0, 3)

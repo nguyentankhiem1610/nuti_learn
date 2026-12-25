@@ -1,8 +1,8 @@
 import { useNuti } from '@nuti/shared/react'
+import { assistantSuggestions, getAssistantReply } from '@nuti/shared'
 import { Send, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getAssistantReply, suggestions } from './assistantReplies.js'
 
 const SIZE = 76
 const GAP = 8
@@ -169,7 +169,7 @@ export function FloatingAssistant() {
               </div>
             ))}
             {messages.length === 1 && <div className="flex flex-wrap gap-2">
-              {suggestions.map((item) => <button key={item} type="button" onClick={() => send(item)} className="rounded-full border border-line px-3 py-1.5 text-left hover:bg-canvas">{item}</button>)}
+              {assistantSuggestions.map((item) => <button key={item} type="button" onClick={() => send(item)} className="rounded-full border border-line px-3 py-1.5 text-left hover:bg-canvas">{item}</button>)}
             </div>}
             {busy && <p className="text-muted">Đang tìm câu trả lời…</p>}
             <div ref={end} />

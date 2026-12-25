@@ -9,6 +9,8 @@ import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import * as SystemUI from 'expo-system-ui'
 import { useEffect } from 'react'
+import { View } from 'react-native'
+import { FloatingAssistant } from '../components/assistant/FloatingAssistant.jsx'
 import { fontFamily } from '../components/ui/index.js'
 import { ThemeProvider, useTheme } from '../contexts/ThemeContext.jsx'
 import { useReminderSync } from '../hooks/useReminderSync.js'
@@ -37,6 +39,7 @@ function Navigator() {
     <NavigationTheme value={theme}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       {user && <ReminderSync key={user.id} />}
+      <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShadowVisible: false, headerStyle: { backgroundColor: colors.canvas }, headerTitleStyle: { fontFamily: fontFamily('semibold'), fontSize: 18 }, headerTintColor: colors.ink, contentStyle: { backgroundColor: colors.canvas } }}>
         <Stack.Protected guard={!user}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -55,6 +58,8 @@ function Navigator() {
           <Stack.Screen name="history" options={{ title: 'Lịch sử học' }} />
         </Stack.Protected>
       </Stack>
+      <FloatingAssistant />
+      </View>
     </NavigationTheme>
   )
 }
