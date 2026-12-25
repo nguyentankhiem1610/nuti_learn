@@ -11,7 +11,7 @@
     "android": {
       "package": "vn.nuti.app",
       "adaptiveIcon": {
-        "backgroundColor": "#2563EB",
+        "backgroundColor": "#0736C7",
         "foregroundImage": "./assets/adaptive-foreground.png",
         "monochromeImage": "./assets/adaptive-monochrome.png"
       },

@@ -42,5 +42,3 @@ export function mascot(mood = 'hello') {
 
 export const stickerNames = Object.keys(moods)
 
-/** Biểu tượng ứng dụng: chữ N với mầm lá ở cuối nét. */
-export const logoMark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="18" fill="${BODY}"/><path d="M20 47V25L42 47V31" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 28C40 18 45 11 55 11C56 21 51 28 42 28Z" fill="${LEAF}"/></svg>`

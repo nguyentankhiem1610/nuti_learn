@@ -1,12 +1,9 @@
-import { logoMark, toDataUri } from '@nuti/assets'
 import { initials } from '@nuti/shared'
 import { cn } from '../../utils/cn.js'
 
-const logoUri = toDataUri(logoMark)
-
 export const Logo = ({ className }) => (
   <span className={cn('inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-ink', className)}>
-    <img src={logoUri} alt="" className="size-9" />Nuti
+    <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="size-9 rounded-lg object-cover" />Nuti
   </span>
 )
 

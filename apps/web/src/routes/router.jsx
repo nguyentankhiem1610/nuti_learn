@@ -5,6 +5,7 @@ import { AuthLayout } from '../layouts/AuthLayout.jsx'
 import { MainLayout } from '../layouts/MainLayout.jsx'
 import NotFoundPage from '../pages/public/NotFoundPage.jsx'
 import LandingPage from '../pages/public/LandingPage.jsx'
+import { AppFrame } from './AppFrame.jsx'
 import { GuestOnly, RequireAuth, Splash } from './guards.jsx'
 
 const pages = import.meta.glob(['../pages/{public,app,admin}/*Page.jsx', '!**/LandingPage.jsx', '!**/NotFoundPage.jsx'])
@@ -15,6 +16,7 @@ const page = (path) => {
 
 export const router = createBrowserRouter([
   {
+    element: <AppFrame />,
     hydrateFallbackElement: <Splash />,
     errorElement: <NotFoundPage crashed />,
     children: [
