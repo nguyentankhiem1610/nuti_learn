@@ -23,7 +23,6 @@ export default function LoginPage() {
         <div className="flex justify-end"><Link to="/forgot-password" className="text-sm font-semibold text-primary-ink hover:underline">Quên mật khẩu?</Link></div>
         <Button type="submit" loading={busy} className="w-full">Đăng nhập</Button>
       </form>
-      {mode === 'supabase' && <Button variant="secondary" className="mt-3 w-full" onClick={() => run(() => auth.signInWithGoogle())}>Tiếp tục với Google</Button>}
       {mode === 'demo' && (
         <section className="mt-6 rounded-card border border-primary-line bg-primary-soft p-4">
           <h2 className="font-semibold">Bản dùng thử</h2>

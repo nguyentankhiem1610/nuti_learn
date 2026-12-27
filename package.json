@@ -10,14 +10,17 @@
     "node": ">=20.19"
   },
   "scripts": {
+    "api": "npm run dev -w @nuti/api",
+    "api:start": "npm run start -w @nuti/api",
     "web": "npm run dev -w @nuti/web",
     "web:build": "npm run build -w @nuti/web",
     "mobile": "npm run start -w @nuti/mobile",
     "android": "npm run android:build -w @nuti/mobile",
     "tokens": "npm run build -w @nuti/design-system",
-    "seed:sql": "node scripts/build-seed.mjs",
-    "test": "npm test -w @nuti/shared",
-    "lint": "oxlint apps packages scripts"
+    "seed": "npm run seed -w @nuti/api",
+    "make-admin": "npm run make-admin -w @nuti/api --",
+    "test": "npm test -w @nuti/shared && npm test -w @nuti/api",
+    "lint": "oxlint apps packages"
   },
   "overrides": {
     "react": "19.3.0",

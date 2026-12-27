@@ -1,0 +1,17 @@
+{
+  "name": "@nuti/api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "seed": "node --env-file-if-exists=.env src/scripts/seed.js",
+    "make-admin": "node --env-file-if-exists=.env src/scripts/makeAdmin.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@nuti/shared": "*",
+    "mongodb": "^6.15.0"
+  }
+}

@@ -1,6 +1,6 @@
 # Nuti
 
-*Learn More. Grow Further.* Nền tảng học tiếng Anh cho người Việt, gồm trang web, trang quản trị và ứng dụng Android.
+*Learn More. Grow Further.* Nền tảng học tiếng Anh cho người Việt, gồm trang web, trang quản trị, ứng dụng Android và máy chủ API kết nối MongoDB.
 
 ## Chạy thử
 
@@ -12,22 +12,26 @@ npm run web        # trang web, mở http://localhost:5173
 npm run mobile     # ứng dụng Android, quét mã QR bằng Expo Go
 ```
 
-Khi chưa cấu hình Supabase, cả hai ứng dụng chạy **chế độ demo**: dữ liệu mẫu nằm ngay trên thiết bị, mật khẩu không được kiểm tra và không được lưu. Trang đăng nhập có nút vào thẳng với vai trò người học. Bản web có thêm nút vào trang quản trị (`/admin`).
+Khi chưa cấu hình địa chỉ máy chủ API (`VITE_API_URL` / `EXPO_PUBLIC_API_URL`), cả hai ứng dụng chạy **chế độ demo**: dữ liệu mẫu nằm ngay trên thiết bị, mật khẩu không được kiểm tra và không được lưu. Trang đăng nhập có nút vào thẳng với vai trò người học. Bản web có thêm nút vào trang quản trị (`/admin`).
 
 Expo Go phải hỗ trợ Expo SDK 58. Nếu không, hoặc khi cần thử đầy đủ thông báo nhắc học, hãy cài Android Studio rồi chạy `npm run android` để dựng ứng dụng riêng.
 
 | Lệnh | Việc |
 | --- | --- |
+| `npm run api` | Chạy máy chủ REST API kết nối MongoDB (tự khởi động lại khi sửa mã) |
+| `npm run api:start` | Chạy máy chủ REST API ở chế độ vận hành |
+| `npm run seed` | Tạo chỉ mục (indexes) và nạp dữ liệu học mẫu vào MongoDB |
+| `npm run make-admin -- <email>` | Cấp quyền quản trị viên (`admin`) cho tài khoản theo email |
 | `npm run web:build` | Đóng gói web vào `apps/web/dist` |
-| `npm test` | Kiểm tra logic dùng chung |
+| `npm test` | Kiểm tra logic dùng chung và luồng tích hợp MongoDB API |
 | `npm run lint` | Kiểm tra mã nguồn |
 | `npm run tokens` | Tạo lại CSS sau khi sửa màu trong `packages/design-system` |
-| `npm run seed:sql` | Tạo lại `supabase/seed.sql` sau khi sửa dữ liệu mẫu |
 
 ## Cấu trúc
 
 ```
 apps/
+  api/                Máy chủ Node.js kết nối MongoDB, xác thực JWT và phân quyền RBAC
   web/                React, Vite, Tailwind, React Router
     src/pages/          public (trang ngoài), app (học), admin (quản trị)
     src/layouts/        MainLayout, AuthLayout, AdminLayout
@@ -41,36 +45,28 @@ packages/
   shared/             Logic, dữ liệu mẫu, kiểm tra biểu mẫu, dịch vụ, React hook
   design-system/      Màu, cỡ chữ, bo góc, chuyển động
   assets/             Linh vật, ảnh bìa, chuyển động dạng SVG và dữ liệu
-supabase/             Bảng, quyền truy cập, dữ liệu mẫu
+mongodb/              Tệp tham chiếu tạo chỉ mục MongoDB trên mongosh
 ```
 
 Mã trong `packages/` không dùng DOM hay React Native. Hai ứng dụng không dùng chung thư viện giao diện.
 
-## Kết nối Supabase
+## Kết nối MongoDB
 
-1. Tạo dự án Supabase. Trong SQL Editor, chạy lần lượt `supabase/migrations/0001_init.sql` rồi `supabase/seed.sql`.
-2. Chép `.env.example` thành `.env` trong `apps/web` và `apps/mobile`, điền URL và khóa **publishable** (hoặc anon) của cùng dự án. Khởi động lại ứng dụng.
-3. Trong Authentication, thêm địa chỉ web của bạn vào danh sách Redirect URLs. Muốn đăng nhập Google thì bật thêm Google provider.
-4. Đăng ký một tài khoản trong ứng dụng, rồi cấp quyền quản trị đầu tiên bằng SQL Editor:
+Xem hướng dẫn từng bước đầy đủ (cả MongoDB cài trên máy lẫn MongoDB Atlas) trong tệp **[HUONG_DAN_MONGODB.md](./HUONG_DAN_MONGODB.md)**. Tóm tắt nhanh:
 
-   ```sql
-   update public.profiles set role = 'admin' where email = 'email-cua-ban';
+1. Chép `apps/api/.env.example` thành `apps/api/.env`, cấu hình `MONGODB_URI`, `MONGODB_DB_NAME` và `JWT_SECRET`.
+2. Chạy `npm run seed` để tạo chỉ mục và nạp dữ liệu mẫu vào MongoDB, sau đó chạy `npm run api` (mặc định ở `http://localhost:4000`).
+3. Chép `.env.example` thành `.env` trong `apps/web` (`VITE_API_URL=http://localhost:4000`) và `apps/mobile` (`EXPO_PUBLIC_API_URL=http://10.0.2.2:4000` cho máy ảo Android hoặc IP LAN cho máy thật), rồi khởi động lại ứng dụng.
+4. Đăng ký một tài khoản trong ứng dụng, rồi cấp quyền quản trị đầu tiên bằng lệnh:
+
+   ```bash
+   npm run make-admin -- email-cua-ban@example.com
    ```
 
-Không đặt khóa `service_role` hay khóa dịch vụ khác vào `.env` của hai ứng dụng, vì mọi giá trị ở đó đều nằm trong bản phát hành. Tệp `.env` đã được Git bỏ qua.
-
-### Hai hàm máy chủ cần tự thêm
-
-Dịch tự do và đọc chữ trong ảnh cần nhà cung cấp dịch vụ và khóa bí mật, nên phải chạy ở Supabase Edge Functions. Ứng dụng đã gọi sẵn hai hàm sau, nhưng **mã của chúng chưa có trong dự án**:
-
-| Hàm | Nhận | Trả về |
-| --- | --- | --- |
-| `translate` | `{ "text", "from": "en" hoặc "vi", "to" }` | `{ "text" }` |
-| `ocr` | `{ "image": "<base64>" }` | `{ "text" }` |
+Không bao giờ đặt `MONGODB_URI` hay `JWT_SECRET` vào `.env` của `apps/web` hoặc `apps/mobile`.
 
 ## Giới hạn hiện tại
 
-- Bộ dịch demo chỉ dịch được từ và câu có trong dữ liệu mẫu, phần không biết được báo rõ.
-- Ở chế độ demo, màn hình quét chữ không tự đọc ảnh mà cho nhập lại nội dung.
+- Endpoint `/api/functions/translate` mặc định dịch từ kho câu và từ điển trong MongoDB; có thể gắn thêm nhà cung cấp dịch máy trong `apps/api/src/app.js`.
+- Endpoint `/api/functions/ocr` mặc định trả về `null` để người dùng tự nhập lại chữ từ ảnh cho tới khi gắn dịch vụ OCR trong `apps/api/src/app.js`.
 - Số liệu toàn hệ thống trong trang quản trị là số minh họa và có ghi chú.
-- Ở chế độ Supabase, tạo hoặc xóa tài khoản thực hiện trong trang quản lý Supabase. Trang quản trị Nuti chỉ phân quyền và khóa.

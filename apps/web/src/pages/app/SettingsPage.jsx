@@ -96,7 +96,7 @@ function AccountTab() {
   return (
     <div className="max-w-3xl space-y-5">
       <Card className="flex flex-wrap items-center justify-between gap-4 p-6"><CardHeader title="Email đăng nhập" description={user.email} /><Button variant="secondary" icon={LogOut} onClick={signOut}>Đăng xuất</Button></Card>
-      <Card className="p-6"><CardHeader title="Mật khẩu" description={mode === 'demo' ? 'Bản dùng thử không dùng mật khẩu, nên chưa thể đổi tại đây.' : 'Chọn mật khẩu bạn không dùng ở nơi khác.'} />{mode === 'supabase' && <div className="mt-5 max-w-md"><PasswordForm /></div>}</Card>
+      <Card className="p-6"><CardHeader title="Mật khẩu" description={mode === 'demo' ? 'Bản dùng thử không dùng mật khẩu, nên chưa thể đổi tại đây.' : 'Chọn mật khẩu bạn không dùng ở nơi khác.'} />{mode !== 'demo' && <div className="mt-5 max-w-md"><PasswordForm /></div>}</Card>
       <Card className="flex flex-wrap items-center justify-between gap-4 p-6"><CardHeader title="Xóa dữ liệu học" description="Xóa từ vựng, lịch sử và tiến độ. Tài khoản và cài đặt vẫn giữ." /><Button variant="danger" onClick={() => setConfirming(true)}>Xóa dữ liệu</Button></Card>
       {confirming && <ConfirmDialog title="Xóa toàn bộ dữ liệu học?" description="Từ vựng, thư mục, lịch sử dịch, kết quả bài tập và chuỗi ngày học sẽ mất vĩnh viễn." confirmLabel="Xóa vĩnh viễn" success="Đã xóa dữ liệu học" onConfirm={clearLearningData} onClose={() => setConfirming(false)} />}
     </div>

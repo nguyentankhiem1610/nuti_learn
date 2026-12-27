@@ -2,7 +2,7 @@ import { createId } from '../utils/text.js'
 
 /**
  * Một tập dữ liệu có trạng thái tải, dùng được với mọi giao diện.
- * Driver quyết định dữ liệu nằm ở đâu (thiết bị hay Supabase).
+ * Driver quyết định dữ liệu nằm ở đâu (thiết bị hay MongoDB).
  */
 export function createCollection(name, driver) {
   const initial = { status: 'idle', items: [], error: null }

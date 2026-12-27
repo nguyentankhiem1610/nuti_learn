@@ -1,7 +1,8 @@
 import { demoAdmin, demoUser } from '../data/user.js'
 import { slugify } from '../utils/text.js'
 
-const SESSION_KEY = 'nuti:v1:session'
+const DEMO_SESSION_KEY = 'nuti:v1:session'
+const MONGO_SESSION_KEY = 'nuti:v1:mongo_session'
 
 function createAuthState() {
   const listeners = new Set()
@@ -25,8 +26,8 @@ export function createDemoAuth({ storage, onUserChange }) {
   const accounts = [demoUser, demoAdmin]
 
   const apply = async (user) => {
-    if (user) await storage.setItem(SESSION_KEY, JSON.stringify(user))
-    else await storage.removeItem(SESSION_KEY)
+    if (user) await storage.setItem(DEMO_SESSION_KEY, JSON.stringify(user))
+    else await storage.removeItem(DEMO_SESSION_KEY)
     onUserChange(user)
     store.set(user)
     return { user }
@@ -36,7 +37,7 @@ export function createDemoAuth({ storage, onUserChange }) {
     subscribe: store.subscribe,
     getSnapshot: store.getSnapshot,
     async init() {
-      const raw = await storage.getItem(SESSION_KEY)
+      const raw = await storage.getItem(DEMO_SESSION_KEY)
       const user = raw ? JSON.parse(raw) : null
       onUserChange(user)
       store.set(user)
@@ -56,77 +57,116 @@ export function createDemoAuth({ storage, onUserChange }) {
   }
 }
 
-const messages = {
-  invalid_credentials: 'Email hoặc mật khẩu chưa đúng.',
-  user_already_exists: 'Email này đã có tài khoản. Hãy đăng nhập.',
-  email_not_confirmed: 'Email chưa được xác nhận. Kiểm tra hộp thư của bạn.',
-  weak_password: 'Mật khẩu quá yếu. Hãy chọn mật khẩu khác.',
-  over_email_send_rate_limit: 'Bạn vừa yêu cầu gửi email. Hãy thử lại sau ít phút.',
-}
-const check = ({ data, error }) => {
-  if (error) throw new Error(messages[error.code] ?? error.message)
-  return data
-}
-
-export function createSupabaseAuth({ client, onUserChange, redirectUrl }) {
+/** Xác thực người dùng với máy chủ MongoDB API qua JWT. */
+export function createMongoAuth({ storage, api, onUserChange, getInitialResetToken, clearInitialResetToken }) {
   const store = createAuthState()
   let current = 0
 
   const apply = async (session) => {
     const turn = ++current
-    if (!session) {
+    if (!session?.token || !session?.user) {
+      api.setToken(null)
+      await storage.removeItem(MONGO_SESSION_KEY)
+      if (turn !== current) return null
       onUserChange(null)
       store.set(null)
-      return
+      return null
     }
-    const { id, email, user_metadata: meta } = session.user
-    const { data: profile } = await client.from('profiles').select('role,status').eq('id', id).maybeSingle()
-    if (turn !== current) return
-    if (profile?.status === 'suspended') {
-      await client.auth.signOut()
-      return
-    }
-    const user = { id, email, name: meta?.name || email.split('@')[0], role: profile?.role ?? 'learner' }
-    onUserChange(user)
-    store.set(user)
+    api.setToken(session.token)
+    await storage.setItem(MONGO_SESSION_KEY, JSON.stringify({ token: session.token, user: session.user }))
+    if (turn !== current) return session.user
+    onUserChange(session.user)
+    store.set(session.user)
+    return session.user
   }
 
   return {
     subscribe: store.subscribe,
     getSnapshot: store.getSnapshot,
+    clearSession: () => void apply(null),
     async init() {
-      // setTimeout: gọi Supabase ngay trong callback này có thể làm khóa phiên bị kẹt.
-      client.auth.onAuthStateChange((event, session) => {
-        if (event !== 'TOKEN_REFRESHED') setTimeout(() => apply(session), 0)
-      })
+      const resetToken = getInitialResetToken?.()
+      if (resetToken) {
+        clearInitialResetToken?.()
+        try {
+          const data = await api.request('/api/auth/verify-reset', {
+            method: 'POST',
+            body: { token: resetToken },
+            skipAuthHandler: true,
+          })
+          await apply(data)
+        } catch {
+          await apply(null)
+        }
+        return
+      }
+
+      const raw = await storage.getItem(MONGO_SESSION_KEY)
+      if (!raw) {
+        await apply(null)
+        return
+      }
+
+      let saved = null
+      try {
+        saved = JSON.parse(raw)
+      } catch {
+        saved = null
+      }
+      if (!saved?.token || !saved?.user) {
+        await apply(null)
+        return
+      }
+
+      api.setToken(saved.token)
+      try {
+        const { user } = await api.request('/api/auth/me', { skipAuthHandler: true })
+        await apply({ token: saved.token, user })
+      } catch (error) {
+        if (error?.status === 401 || error?.status === 403) {
+          await apply(null)
+        } else {
+          onUserChange(saved.user)
+          store.set(saved.user)
+        }
+      }
     },
     async signIn({ email, password }) {
-      const { session } = check(await client.auth.signInWithPassword({ email, password }))
-      await apply(session)
-      if (!store.getSnapshot().user) throw new Error('Tài khoản đang bị tạm khóa. Hãy liên hệ quản trị viên.')
-      return { user: store.getSnapshot().user }
+      const data = await api.request('/api/auth/login', {
+        method: 'POST',
+        body: { email, password },
+        skipAuthHandler: true,
+      })
+      const user = await apply(data)
+      return { user }
     },
     async signUp({ name, email, password }) {
-      const { session } = check(await client.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: redirectUrl?.('/app') } }))
-      if (session) await apply(session)
-      return { needsConfirmation: !session }
-    },
-    async signInWithGoogle() {
-      check(await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectUrl?.('/app') } }))
+      const data = await api.request('/api/auth/register', {
+        method: 'POST',
+        body: { name, email, password },
+        skipAuthHandler: true,
+      })
+      if (data.token && data.user) await apply(data)
+      return { needsConfirmation: Boolean(data.needsConfirmation) }
     },
     async signOut() {
-      check({ data: null, ...(await client.auth.signOut()) })
+      await api.request('/api/auth/logout', { method: 'POST', skipAuthHandler: true }).catch(() => {})
       await apply(null)
     },
     async updateName(name) {
-      check(await client.auth.updateUser({ data: { name } }))
-      store.set({ ...store.getSnapshot().user, name })
+      const { user } = await api.request('/api/auth/profile', { method: 'PATCH', body: { name } })
+      const token = api.getToken()
+      await apply({ token, user })
     },
     async requestPasswordReset(email) {
-      check(await client.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl?.('/reset-password') }))
+      await api.request('/api/auth/forgot-password', {
+        method: 'POST',
+        body: { email },
+        skipAuthHandler: true,
+      })
     },
     async updatePassword(password) {
-      check(await client.auth.updateUser({ password }))
+      await api.request('/api/auth/change-password', { method: 'POST', body: { password } })
     },
   }
 }
