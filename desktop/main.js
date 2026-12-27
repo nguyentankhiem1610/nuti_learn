@@ -1,0 +1,68 @@
+// Bản Nuti cho Windows: một cửa sổ mở trang web đã deploy.
+// Nhờ mở đúng địa chỉ web, API và máy dịch nhận yêu cầu như từ trình duyệt, không phải sửa CORS,
+// và mỗi lần deploy web thì bản .exe tự có giao diện mới.
+const { app, BrowserWindow, Menu, shell } = require('electron')
+const path = require('node:path')
+
+const APP_URL = 'https://nutilearn.vercel.app'
+const OFFLINE_PAGE = path.join(__dirname, 'offline.html')
+const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write'])
+
+let win
+
+const isAppUrl = (url) => URL.canParse(url) && new URL(url).origin === APP_URL
+
+// Liên kết ra ngoài mở bằng trình duyệt mặc định.
+function openOutside(url) {
+  if (/^https?:\/\//i.test(url)) shell.openExternal(url)
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    minWidth: 380,
+    minHeight: 560,
+    title: 'Nuti',
+    backgroundColor: '#F8FAFC',
+    autoHideMenuBar: true,
+    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true },
+  })
+
+  const { webContents } = win
+  webContents.session.setPermissionRequestHandler((_contents, permission, done) => done(ALLOWED_PERMISSIONS.has(permission)))
+  webContents.setWindowOpenHandler(({ url }) => {
+    openOutside(url)
+    return { action: 'deny' }
+  })
+  webContents.on('will-navigate', (event, url) => {
+    if (isAppUrl(url)) return
+    event.preventDefault()
+    openOutside(url)
+  })
+  webContents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => {
+    // -3 là lần tải bị hủy vì có lần tải khác thay thế, không phải lỗi mạng.
+    if (isMainFrame && code !== -3) win.loadFile(OFFLINE_PAGE)
+  })
+
+  win.loadURL(APP_URL).catch(() => {})
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (!win) return
+    if (win.isMinimized()) win.restore()
+    win.focus()
+  })
+  app.on('window-all-closed', () => app.quit())
+  app.whenReady().then(() => {
+    app.setAppUserModelId('vn.nuti.desktop')
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      { label: 'Sửa', submenu: [{ role: 'undo', label: 'Hoàn tác' }, { role: 'redo', label: 'Làm lại' }, { type: 'separator' }, { role: 'cut', label: 'Cắt' }, { role: 'copy', label: 'Chép' }, { role: 'paste', label: 'Dán' }, { role: 'selectAll', label: 'Chọn tất cả' }] },
+      { label: 'Xem', submenu: [{ role: 'reload', label: 'Tải lại' }, { type: 'separator' }, { role: 'zoomIn', label: 'Phóng to' }, { role: 'zoomOut', label: 'Thu nhỏ' }, { role: 'resetZoom', label: 'Cỡ gốc' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Toàn màn hình' }] },
+    ]))
+    createWindow()
+  })
+}

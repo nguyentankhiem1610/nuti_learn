@@ -24,7 +24,7 @@ export function DocumentTranslator() {
 
   if (!documents) return <Card><EmptyState title="Chưa có máy chủ dịch tệp" description="Chạy máy chủ trong thư mục server, rồi đặt VITE_TRANSLATE_URL trong apps/web/.env." /></Card>
 
-  const choose = (next) => { if (next && !busy) { setFile(next); setJob(null) } }
+  const choose = (next) => { if (next && !busy) { setFile(next); setJob(null); documents.prepare() } }
   const start = async () => {
     const current = ++turn.current
     setJob({ status: 'queued', done: 0, total: 0 })

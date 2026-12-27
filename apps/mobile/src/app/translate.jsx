@@ -18,7 +18,7 @@ const locales = { en: 'en-US', vi: 'vi-VN' }
 
 export default function TranslateScreen() {
   const { text: initial = '' } = useLocalSearchParams()
-  const { translate, study, mode, reports } = useNuti()
+  const { translate, prepare, study, mode, reports } = useNuti()
   const history = useCollection('translations')
   const { busy, run } = useAction()
   const [view, setView] = useState('text')
@@ -30,7 +30,7 @@ export default function TranslateScreen() {
   const latest = useRef(0)
   const to = from === 'en' ? 'vi' : 'en'
 
-  const edit = (value) => { latest.current += 1; setText(value); setOutput(null) }
+  const edit = (value) => { latest.current += 1; setText(value); setOutput(null); prepare(value) }
   const submit = async (source, language, entryId) => {
     if (!source.trim()) return
     Keyboard.dismiss()

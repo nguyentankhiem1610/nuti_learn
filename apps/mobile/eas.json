@@ -1,0 +1,18 @@
+{
+  "cli": {
+    "appVersionSource": "local"
+  },
+  "build": {
+    "apk": {
+      "distribution": "internal",
+      "node": "24.16.0",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://nutilearn.vercel.app",
+        "EXPO_PUBLIC_TRANSLATE_URL": "https://nguyentankhiem1610--nuti-dich.us-east.modal.run"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    }
+  }
+}

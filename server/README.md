@@ -58,7 +58,7 @@ Lời nhắc trong `engine.py` phải trùng từng chữ với mẫu train tron
 
 ## Chạy trên Modal, không cần bật máy
 
-`modal_app.py` chạy cả mô hình lẫn máy chủ dịch trên [Modal](https://modal.com/pricing). Máy tự bật khi có người dịch và tự tắt sau 2 phút không ai dùng. Modal yêu cầu có thẻ thanh toán; gói Starter tặng 30 USD mỗi tháng, đủ khoảng 36 giờ máy bật (GPU L4). Đặt Workspace budget không quá 30 USD ở [Usage & Billing](https://modal.com/settings/usage) trước khi triển khai.
+`modal_app.py` chạy cả mô hình lẫn máy chủ dịch trên [Modal](https://modal.com/pricing). Máy tự bật khi có người dịch và tự tắt sau 2 phút không ai dùng. Modal yêu cầu có thẻ thanh toán; gói Starter tặng 30 USD mỗi tháng, đủ khoảng 48 giờ máy bật trên card T4 (28 giờ nếu Modal hết T4 và chuyển sang A10). Đặt Workspace budget không quá 30 USD ở [Usage & Billing](https://modal.com/settings/usage) trước khi triển khai.
 
 ```
 cd /d D:\nuti
@@ -74,6 +74,7 @@ server\.venv-modal\Scripts\modal deploy server\modal_app.py
 Lệnh cuối in ra địa chỉ dạng `https://<workspace>--nuti-dich.modal.run`. Đặt địa chỉ này vào `VITE_TRANSLATE_URL` trên Vercel và `EXPO_PUBLIC_TRANSLATE_URL` trong `apps/mobile/.env`.
 
 - Sửa mã trong `server/` thì chạy lại lệnh `modal deploy`. Xem lỗi bằng `modal app logs nuti`, gỡ hẳn bằng `modal app stop nuti`.
+- Lần bật đầu tiên trên card T4 mất khoảng 2 phút để biên dịch mã GPU, rồi lưu vào volume. Các lần sau chỉ mất vài giây.
 - Tệp đang dịch chỉ nằm trên máy đang chạy, nên giữ `max_containers=1`. Đóng trang giữa chừng quá 2 phút hoặc Modal đổi máy thì phải tải tệp lên lại.
 
 ## Đưa lên mạng từ máy này

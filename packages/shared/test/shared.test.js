@@ -146,6 +146,16 @@ test('nhận dạng chữ trong ảnh dùng máy chủ dịch', async (t) => {
   assert.equal(await createNuti({ storage: memoryStorage() }).recognizeText('abc'), null)
 })
 
+test('chỉ bật máy dịch sớm khi văn bản chắc chắn cần tới nó', (t) => {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url) => { calls.push(url); return Response.json({ model: true }) })
+  const nuti = createNuti({ storage: memoryStorage(), translateUrl: 'http://dich.test' })
+  for (const text of ['', 'fast', 'take care of']) nuti.prepare(text)
+  assert.deepEqual(calls, [])
+  for (const text of ['How are you?', 'I would like to order a coffee', 'I would like to order a coffee now']) nuti.prepare(text)
+  assert.deepEqual(calls, ['http://dich.test/health'])
+})
+
 test('máy chủ dịch nhận token đăng nhập', async (t) => {
   let sent
   t.mock.method(globalThis, 'fetch', async (url, options = {}) => {

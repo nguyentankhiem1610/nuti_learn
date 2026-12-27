@@ -27,7 +27,7 @@ function CopyButton({ text }) {
 }
 
 function TextTranslator() {
-  const { translate, study, mode, reports } = useNuti()
+  const { translate, prepare, study, mode, reports } = useNuti()
   const history = useCollection('translations')
   const words = usePublished('words')
   const { busy, run } = useAction()
@@ -55,7 +55,7 @@ function TextTranslator() {
     if (stored && turn === latest.current) setOutput((current) => ({ ...current, entryId: entry.id }))
     return undefined
   }
-  const edit = (value) => { latest.current += 1; setText(value); setOutput(null) }
+  const edit = (value) => { latest.current += 1; setText(value); setOutput(null); prepare(value) }
   const swap = () => {
     const next = output?.quality === 'full' ? output.result : text
     setFrom(to)

@@ -92,6 +92,13 @@ export function createNuti({
     content: createContentService(collections),
     translate,
     lookup,
+    /**
+     * Bật máy dịch sớm khi văn bản đang gõ chắc chắn cần tới nó.
+     * Từ và cụm từ ngắn có thể có sẵn trong từ điển, nên chưa bật để đỡ tốn tín dụng.
+     */
+    prepare(text) {
+      if (server && text.trim().split(/\s+/).length >= 3 && !isShareableTerm(text)) server.warm()
+    },
     /** Báo dịch sai và duyệt bản sửa. Là null ở chế độ demo vì không có máy chủ để gửi tới. */
     reports: api && {
       send: (report) => invoke('report', report),
@@ -99,7 +106,7 @@ export function createNuti({
       review: (id, patch) => api.request(`/api/reports/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch }),
     },
     /** Dịch tệp PDF, Word và văn bản thuần. Là null khi chưa cấu hình máy chủ dịch. */
-    documents: server && { translate: server.document, download: server.download },
+    documents: server && { translate: server.document, download: server.download, prepare: server.warm },
     /** Nhận dạng chữ trong ảnh bằng máy chủ dịch. Chưa cấu hình máy chủ đó thì hỏi API; chế độ demo trả về null. */
     recognizeText: async (imageBase64) => {
       if (server) return server.readImage(imageBase64)

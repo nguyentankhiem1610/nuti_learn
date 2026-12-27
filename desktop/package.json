@@ -1,0 +1,33 @@
+{
+  "name": "nuti-desktop",
+  "productName": "Nuti",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Nuti cho Windows",
+  "author": "Nuti",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "vn.nuti.desktop",
+    "productName": "Nuti",
+    "electronLanguages": ["vi", "en-US"],
+    "files": ["main.js", "offline.html"],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "artifactName": "Nuti-Setup-${version}.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always"
+    }
+  }
+}

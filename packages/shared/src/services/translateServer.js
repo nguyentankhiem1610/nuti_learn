@@ -1,6 +1,6 @@
 const OFFLINE = 'Chưa kết nối được máy chủ dịch. Hãy kiểm tra máy chủ dịch đang chạy rồi thử lại.'
 const SLOW = 'Máy chủ dịch phản hồi quá lâu. Hãy thử lại sau ít phút.'
-export const wakingHint = 'Máy dịch đang khởi động, thường mất khoảng một phút. Bạn giữ màn hình này nhé.'
+export const wakingHint = 'Máy dịch đang khởi động, thường mất dưới 30 giây. Bạn giữ màn hình này nhé.'
 const finished = ['done', 'error', 'cancelled']
 
 export const documentTypes = {
@@ -42,7 +42,16 @@ export function createTranslateServer({ url, getToken }) {
     throw new Error(typeof detail === 'string' ? detail : 'Dịch vụ đang bận. Hãy thử lại sau ít phút.')
   }
 
+  let warmedAt = 0
+
   return {
+    /** Gọi trước để máy bật trong lúc người dùng còn đang gõ. Mỗi phút gọi nhiều nhất một lần. */
+    warm() {
+      if (Date.now() - warmedAt < 60000) return
+      warmedAt = Date.now()
+      fetch(`${base}/health`).catch(() => { warmedAt = 0 })
+    },
+
     async text({ text, from, to }) {
       return (await (await request('/translate', { method: 'POST', json: { text, from, to } })).json()).text
     },

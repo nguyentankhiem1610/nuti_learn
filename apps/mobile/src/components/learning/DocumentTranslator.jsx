@@ -30,6 +30,7 @@ export function DocumentTranslator({ from, to }) {
     const [{ name, uri }] = picked.assets
     if (!documentTypes[extensionOf(name)]) throw new Error('Hãy chọn tệp PDF, Word hoặc .txt.')
     setFile({ name, uri })
+    documents.prepare()
     setJob(null)
   })
   const start = async () => {
