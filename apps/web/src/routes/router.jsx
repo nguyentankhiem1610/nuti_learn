@@ -70,6 +70,7 @@ export const router = createBrowserRouter([
             { path: 'publishing', element: page('admin/Publishing') },
             { element: <RequireAuth roles={['admin']} />, children: [
               { path: 'users', element: page('admin/ManageUsers') },
+              { path: 'reports', element: page('admin/ManageReports') },
               { path: 'statistics', element: page('admin/Statistics') },
             ] },
             { path: '*', element: <Navigate to="/admin" replace /> },

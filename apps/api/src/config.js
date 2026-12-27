@@ -14,6 +14,8 @@ export function loadConfig(env = process.env) {
     jwtSecret,
     corsOrigin: env.CORS_ORIGIN?.trim() || '*',
     webOrigin: (env.WEB_ORIGIN?.trim() || 'http://localhost:5173').replace(/\/+$/, ''),
+    // Máy chủ dịch, để lưu lại từ mới. Trên Vercel dùng luôn VITE_TRANSLATE_URL đã đặt cho trang web.
+    translateUrl: (env.TRANSLATE_URL?.trim() || env.VITE_TRANSLATE_URL?.trim() || '').replace(/\/+$/, ''),
     adminEmail: env.ADMIN_EMAIL?.trim().toLowerCase() || '',
   }
 }

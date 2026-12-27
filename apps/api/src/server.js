@@ -11,6 +11,7 @@ const handler = createApiHandler({
   corsOrigin: config.corsOrigin,
   webOrigin: config.webOrigin,
   adminEmail: config.adminEmail,
+  translateUrl: config.translateUrl,
 })
 
 const server = createServer(handler)

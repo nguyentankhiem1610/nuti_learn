@@ -63,9 +63,14 @@ function createMemoryMongoDb() {
         },
         find(filter = {}) {
           let sortSpec = null
+          let max = Infinity
           const api = {
             sort(spec) {
               sortSpec = spec
+              return api
+            },
+            limit(count) {
+              max = count
               return api
             },
             async toArray() {
@@ -80,10 +85,13 @@ function createMemoryMongoDb() {
                   return 0
                 })
               }
-              return matched
+              return matched.slice(0, max)
             },
           }
           return api
+        },
+        async estimatedDocumentCount() {
+          return getDocs(name).length
         },
         async findOne(filter = {}) {
           const hit = getDocs(name).find((doc) => matchesFilter(doc, filter))
@@ -164,7 +172,7 @@ function createMemoryMongoDb() {
   }
 }
 
-async function startTestServer() {
+async function startTestServer(options = {}) {
   const db = createMemoryMongoDb()
   await ensureIndexes(db)
   await seedContent(db)
@@ -176,6 +184,7 @@ async function startTestServer() {
     adminEmail: 'boss@nuti.test',
     webOrigin: 'http://localhost:5173',
     onResetLink: (info) => resetLinks.push(info),
+    ...options,
   })
 
   const server = createServer(handler)
@@ -305,4 +314,96 @@ test('luồng đầu-cuối MongoDB API: đăng ký, tách dữ liệu người 
   )
   const relogin = await recoveryClient.auth.signIn({ email: 'minhanh@nuti.test', password: 'NewPass999' })
   assert.equal(relogin.user.email, 'minhanh@nuti.test')
+})
+
+/** Máy dịch giả: trả lời theo bảng cho trước và ghi lại các câu đã được hỏi. */
+async function startTranslateServer(answers) {
+  const asked = []
+  const server = createServer(async (req, res) => {
+    let raw = ''
+    for await (const chunk of req) raw += chunk
+    const { text } = JSON.parse(raw)
+    asked.push({ text, authorization: req.headers.authorization })
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ text: answers[text] ?? text }))
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  return { asked, url: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((resolve) => server.close(resolve)) }
+}
+
+const until = async (check) => {
+  for (let turn = 0; turn < 100; turn += 1) {
+    if (await check()) return
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  assert.fail('Đợi quá lâu')
+}
+
+test('tra từ điển trước, thiếu mới hỏi máy dịch rồi lưu lại, báo sai cần quản trị viên duyệt', async (t) => {
+  const long = 'My phone number is on the second page of this document.'
+  const translator = await startTranslateServer({ 'snow globe': 'quả cầu tuyết', [long]: 'Câu dài.', 'call Minh': 'gọi Minh' })
+  t.after(() => translator.close())
+  const env = await startTestServer({ translateUrl: translator.url })
+  t.after(() => env.close())
+  await env.db.collection('dictionary').insertOne({ _id: 'fast', meaning: 'nhanh', ipa: '/fæst/', entries: [{ pos: 'adj', meanings: ['nhanh', 'chắc chắn'] }] })
+  await env.db.collection('dictionary').insertOne({ _id: 'Polish', meaning: 'tiếng Ba Lan', entries: [{ pos: 'name', meanings: ['tiếng Ba Lan'] }] })
+  await env.db.collection('dictionary').insertOne({ _id: 'polish', meaning: 'đánh bóng', entries: [{ pos: 'verb', meanings: ['đánh bóng'] }] })
+
+  const join = async (name, email) => {
+    const nuti = createNuti({ storage: memoryStorage(), apiUrl: env.apiUrl, translateUrl: translator.url })
+    await nuti.auth.init()
+    await nuti.auth.signUp({ name, email, password: 'Password123' })
+    return nuti
+  }
+  const [lan, huy, admin] = [await join('Lan', 'lan@nuti.test'), await join('Huy', 'huy@nuti.test'), await join('Sếp', 'boss@nuti.test')]
+  const en = (nuti, text) => nuti.translate({ text, from: 'en', to: 'vi' })
+  const memory = env.db.collection('translation_memory')
+
+  // Từ có trong từ điển: không gọi máy dịch, kèm mọi nghĩa, phân biệt cách viết hoa
+  const fast = await en(lan, 'Fast.')
+  assert.deepEqual([fast.result, fast.source, fast.entries[0].meanings.length], ['Nhanh', 'dictionary', 2])
+  assert.equal((await en(lan, 'Polish')).result, 'Tiếng Ba Lan')
+  assert.equal((await en(lan, 'polish')).result, 'đánh bóng')
+  assert.equal(translator.asked.length, 0)
+
+  // Từ mới: máy dịch, lưu lại, người khác dùng luôn bản đã lưu
+  assert.equal((await en(lan, 'snow globe')).source, 'machine')
+  await until(() => memory.findOne({ _id: 'en:snow globe' }))
+  assert.ok(translator.asked.every((item) => item.authorization?.startsWith('Bearer ')))
+  const before = translator.asked.length
+  assert.deepEqual([(await en(huy, 'Snow  globe')).result, translator.asked.length], ['Quả cầu tuyết', before])
+
+  // Câu dài và cụm có tên riêng không được lưu chung, kể cả khi gọi thẳng API
+  await en(lan, long)
+  await en(lan, 'call Minh')
+  const headers = { 'Content-Type': 'application/json', Authorization: translator.asked[0].authorization }
+  for (const text of [long, 'call Minh', 'a@b.vn', '0901 234 567']) {
+    const response = await fetch(`${env.apiUrl}/api/functions/remember`, { method: 'POST', headers, body: JSON.stringify({ text, from: 'en' }) })
+    assert.deepEqual(await response.json(), { saved: false })
+  }
+  assert.equal(await memory.estimatedDocumentCount(), 1)
+
+  // Báo sai: chưa duyệt thì chưa đổi, người học không xem hay duyệt được
+  const { id } = await huy.reports.send({ text: 'fast', from: 'en', result: 'nhanh', suggestion: 'mau lẹ' })
+  await huy.reports.send({ text: 'fast', from: 'en', result: 'nhanh', suggestion: 'nhanh chóng' })
+  await assert.rejects(huy.reports.send({ text: 'fast', from: 'en', result: 'nhanh', suggestion: 'nhanh' }), /giống hệt/)
+  assert.equal((await en(lan, 'fast')).result, 'nhanh')
+  await assert.rejects(huy.reports.list(), /quản trị viên/)
+  await assert.rejects(huy.reports.review(id, { status: 'approved' }), /quản trị viên/)
+  const [report, ...others] = await admin.reports.list()
+  assert.deepEqual([report.suggestion, report.userName, others.length, 'userId' in report], ['nhanh chóng', 'Huy', 0, false])
+
+  // Duyệt thì mọi người thấy, gỡ thì trở lại từ điển
+  await admin.reports.review(id, { status: 'approved', suggestion: 'nhanh, mau' })
+  const fixed = await en(lan, 'fast')
+  assert.deepEqual([fixed.result, fixed.source, fixed.entries.length], ['nhanh, mau', 'approved', 1])
+  await admin.reports.review(id, { status: 'rejected' })
+  assert.equal((await en(lan, 'fast')).source, 'dictionary')
+
+  // Câu dài đã duyệt cũng được dùng lại mà không hỏi máy dịch
+  const sentence = await huy.reports.send({ text: long, from: 'en', result: 'Câu dài.', suggestion: 'Số điện thoại của tôi ở trang hai của tài liệu này.' })
+  await admin.reports.review(sentence.id, { status: 'approved' })
+  const count = translator.asked.length
+  assert.match((await en(lan, long)).result, /trang hai/)
+  assert.equal(translator.asked.length, count)
 })

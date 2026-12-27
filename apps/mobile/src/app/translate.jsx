@@ -1,11 +1,13 @@
-import { translationSamples, wakingHint } from '@nuti/shared'
+import { translationSamples, translationSources, wakingHint } from '@nuti/shared'
 import { useCollection, useNuti, useSlow } from '@nuti/shared/react'
 import * as Clipboard from 'expo-clipboard'
 import { useLocalSearchParams } from 'expo-router'
-import { ArrowLeftRight, Bookmark, BookmarkCheck, Copy, Trash2, Volume2, X } from 'lucide-react-native'
+import { ArrowLeftRight, Bookmark, BookmarkCheck, Copy, Flag, Trash2, Volume2, X } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import { Keyboard, Pressable, View } from 'react-native'
+import { DictionaryEntries } from '../components/learning/DictionaryEntries.jsx'
 import { DocumentTranslator } from '../components/learning/DocumentTranslator.jsx'
+import { ReportSheet } from '../components/learning/ReportSheet.jsx'
 import { Button, Card, Chips, IconButton, Input, Row, Screen, Section, Text } from '../components/ui/index.js'
 import { useAction } from '../hooks/useAction.js'
 import { notify } from '../services/feedback.js'
@@ -16,13 +18,14 @@ const locales = { en: 'en-US', vi: 'vi-VN' }
 
 export default function TranslateScreen() {
   const { text: initial = '' } = useLocalSearchParams()
-  const { translate, study, mode } = useNuti()
+  const { translate, study, mode, reports } = useNuti()
   const history = useCollection('translations')
   const { busy, run } = useAction()
   const [view, setView] = useState('text')
   const [from, setFrom] = useState('en')
   const [text, setText] = useState(initial)
   const [output, setOutput] = useState(null)
+  const [reporting, setReporting] = useState(false)
   const waking = useSlow(busy && !output)
   const latest = useRef(0)
   const to = from === 'en' ? 'vi' : 'en'
@@ -35,7 +38,7 @@ export default function TranslateScreen() {
     const target = language === 'en' ? 'vi' : 'en'
     const { ok, result } = await run(() => translate({ text: source, from: language, to: target }))
     if (!ok || turn !== latest.current) return
-    setOutput({ ...result, entryId })
+    setOutput({ ...result, sourceText: source.trim(), entryId })
     if (entryId || result.quality !== 'full') return
     const saved = await run(() => study.saveTranslation({ from: language, to: target, source: source.trim(), result: result.result }))
     if (saved.ok && turn === latest.current) setOutput((current) => ({ ...current, entryId: saved.result.id }))
@@ -48,6 +51,7 @@ export default function TranslateScreen() {
   const entry = history.items.find((item) => item.id === output?.entryId)
   const copy = async () => { await Clipboard.setStringAsync(output.result); notify('Đã sao chép') }
   const hasResult = output && output.quality !== 'none'
+  const origin = translationSources[output?.source]
 
   return (
     <Screen>
@@ -61,8 +65,10 @@ export default function TranslateScreen() {
       </View>
       {hasResult && (
         <View style={{ backgroundColor: '#1D4ED8', borderRadius: 16, padding: 18, gap: 14 }}><Text selectable size="lg" weight="medium" color="#FFFFFF">{output.result}</Text>
-          <Row gap={4} style={{ justifyContent: 'flex-end' }}><IconButton icon={Volume2} label="Nghe bản dịch" color="#FFFFFF" onPress={() => speak(output.result, locales[to])} /><IconButton icon={Copy} label="Sao chép" color="#FFFFFF" onPress={copy} />{entry && <IconButton icon={entry.saved ? BookmarkCheck : Bookmark} label={entry.saved ? 'Bỏ lưu' : 'Lưu bản dịch'} color="#FFFFFF" onPress={() => run(() => history.collection.update(entry.id, { saved: !entry.saved }), entry.saved ? 'Đã bỏ lưu' : 'Đã lưu')} />}</Row></View>
+          <Row gap={4} style={{ justifyContent: 'flex-end' }}>{origin && <Text size="sm" color="#FFFFFF" style={{ flex: 1 }}>{origin.label}</Text>}{reports && <IconButton icon={Flag} label="Báo dịch sai" color="#FFFFFF" onPress={() => setReporting(true)} />}<IconButton icon={Volume2} label="Nghe bản dịch" color="#FFFFFF" onPress={() => speak(output.result, locales[to])} /><IconButton icon={Copy} label="Sao chép" color="#FFFFFF" onPress={copy} />{entry && <IconButton icon={entry.saved ? BookmarkCheck : Bookmark} label={entry.saved ? 'Bỏ lưu' : 'Lưu bản dịch'} color="#FFFFFF" onPress={() => run(() => history.collection.update(entry.id, { saved: !entry.saved }), entry.saved ? 'Đã bỏ lưu' : 'Đã lưu')} />}</Row></View>
       )}
+      {hasResult && output.entries?.length > 0 && <DictionaryEntries word={output.sourceText} {...output} />}
+      {reporting && output && <ReportSheet text={output.sourceText} result={output.result} from={from} onClose={() => setReporting(false)} />}
       {output?.missing.length > 0 && <Text color="warningInk">Bản dùng thử chỉ dịch được các câu mẫu. {output.quality === 'none' ? 'Câu này chưa có bản dịch.' : `Còn ${output.missing.length} câu được giữ nguyên.`}</Text>}
       {hasResult && output.grammar.length > 0 && <Section title="Giải thích ngữ pháp"><Card style={{ gap: 16 }}>{output.grammar.map((item) => <View key={item.title} style={{ gap: 3 }}><Text weight="semibold" color="ink">{item.title}</Text><Text size="sm" color="secondaryInk">{item.match}</Text><Text>{item.note}</Text></View>)}</Card></Section>}
       {mode === 'demo' && !text && <Section title="Thử một câu mẫu">{translationSamples[from].map((sample) => <Card key={sample} onPress={() => open(sample, from)}><Text color="ink">{sample}</Text></Card>)}</Section>}

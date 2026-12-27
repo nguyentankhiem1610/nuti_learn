@@ -1,6 +1,7 @@
 import { createId, createSampleTranslator } from '@nuti/shared'
 import { collections, isUserCollection, isValidCollection, userCollections } from '@nuti/shared/schema'
 import { hashPassword, hashToken, randomToken, signJwt, verifyJwt, verifyPassword } from './crypto.js'
+import { createTerms, REPORTS } from './terms.js'
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024
 const ROLES = new Set(['learner', 'editor', 'admin'])
@@ -69,8 +70,12 @@ export function createApiHandler({
   corsOrigin = '*',
   webOrigin = 'http://localhost:5173',
   adminEmail = '',
+  translateUrl = '',
+  fetchImpl = globalThis.fetch,
   onResetLink = ({ email, link }) => console.log(`[Nuti Auth] Liên kết đặt lại mật khẩu cho ${email}: ${link}`),
 }) {
+  const terms = createTerms({ db, translateUrl, fetchImpl, HttpError })
+
   const sendJson = (req, res, status, payload) => {
     const originHeader = resolveCorsOrigin(corsOrigin, req.headers.origin)
     res.writeHead(status, {
@@ -272,13 +277,30 @@ export function createApiHandler({
 
       // /api/functions/:fn
       if (segments[0] === 'api' && segments[1] === 'functions' && req.method === 'POST') {
-        await requireActiveUser(req)
+        const user = await requireActiveUser(req)
         const fn = segments[2]
         const body = await readJsonBody(req)
 
+        const from = body.from === 'vi' ? 'vi' : 'en'
+
+        if (fn === 'lookup') {
+          sendJson(req, res, 200, await terms.lookup({ text: terms.readText(body.text, 'từ cần tra'), from }))
+          return
+        }
+
+        if (fn === 'remember') {
+          const text = terms.readText(body.text, 'từ cần lưu')
+          sendJson(req, res, 200, await terms.remember({ text, from, authorization: req.headers.authorization }))
+          return
+        }
+
+        if (fn === 'report') {
+          sendJson(req, res, 201, await terms.report({ user, body, from }))
+          return
+        }
+
         if (fn === 'translate') {
           const text = String(body.text ?? '')
-          const from = body.from === 'vi' ? 'vi' : 'en'
           const [words, lessons] = await Promise.all([
             db.collection(collections.words).find({ status: 'published' }).toArray(),
             db.collection(collections.lessons).find({}).toArray(),
@@ -290,6 +312,20 @@ export function createApiHandler({
 
         if (fn === 'ocr') {
           sendJson(req, res, 200, { text: null })
+          return
+        }
+      }
+
+      // /api/reports[/:id]: báo cáo dịch sai, chỉ quản trị viên xem và duyệt
+      if (segments[0] === 'api' && segments[1] === 'reports') {
+        const user = await requireActiveUser(req)
+        requireAdmin(user)
+        if (req.method === 'GET' && !segments[2]) {
+          sendJson(req, res, 200, await terms.listReports())
+          return
+        }
+        if (req.method === 'PATCH' && segments[2]) {
+          sendJson(req, res, 200, await terms.review({ id: segments[2], body: await readJsonBody(req), admin: user }))
           return
         }
       }
@@ -410,6 +446,7 @@ export function createApiHandler({
             for (const userCol of Object.values(userCollections)) {
               await db.collection(userCol).deleteMany({ userId: itemId })
             }
+            await db.collection(REPORTS).deleteMany({ userId: itemId })
             sendJson(req, res, 200, { ok: true })
             return
           }

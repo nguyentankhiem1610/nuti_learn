@@ -1,5 +1,6 @@
 import { MongoClient } from 'mongodb'
 import { contentCollections, userCollections } from '@nuti/shared/schema'
+import { REPORTS } from './terms.js'
 
 export async function connectMongo({ mongoUri, mongoDbName }) {
   const client = new MongoClient(mongoUri)
@@ -20,6 +21,13 @@ export async function ensureIndexes(db) {
   await db.collection('password_resets').createIndexes([
     { key: { tokenHash: 1 }, unique: true },
     { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
+  ])
+
+  // Từ điển và kho bản dịch dùng _id làm khóa tra nên không cần thêm chỉ mục.
+  await db.collection(REPORTS).createIndexes([
+    { key: { id: 1 }, unique: true },
+    { key: { createdAt: -1 } },
+    { key: { userId: 1, status: 1 } },
   ])
 
   for (const [key, collectionName] of Object.entries(contentCollections)) {

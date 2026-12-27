@@ -77,3 +77,20 @@ export function useSlow(active, delay = 4000) {
   }, [active, delay])
   return active && slow
 }
+
+/** Tra một từ trong bộ từ điển lớn trên máy chủ, đợi người dùng ngừng gõ rồi mới hỏi. */
+export function useLookup(query, from = 'en', delay = 400) {
+  const { lookup } = useNuti()
+  const text = query.trim()
+  const [found, setFound] = useState({ text: '', result: null })
+  useEffect(() => {
+    if (!text) return undefined
+    let active = true
+    const timer = setTimeout(async () => {
+      const result = await lookup({ text, from })
+      if (active) setFound({ text, result })
+    }, delay)
+    return () => { active = false; clearTimeout(timer) }
+  }, [lookup, text, from, delay])
+  return text && found.text === text ? found.result : null
+}

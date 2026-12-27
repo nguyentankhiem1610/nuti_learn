@@ -1,5 +1,5 @@
 import {
-  BookA, Bookmark, ChartNoAxesCombined, Database, FileText, GraduationCap, History, Languages, Layers, LayoutDashboard, Library, Rocket, Settings, SquareCheckBig, Users,
+  BookA, Bookmark, ChartNoAxesCombined, Database, FileText, Flag, GraduationCap, History, Languages, Layers, LayoutDashboard, Library, Rocket, Settings, SquareCheckBig, Users,
 } from 'lucide-react'
 
 export const learnerNav = [
@@ -19,6 +19,7 @@ export const adminNav = [
   { to: '/admin', label: 'Tổng quan', icon: LayoutDashboard, end: true },
   { to: '/admin/users', label: 'Người dùng', icon: Users, adminOnly: true },
   { to: '/admin/dictionary', label: 'Từ điển', icon: Database },
+  { to: '/admin/reports', label: 'Báo dịch sai', icon: Flag, adminOnly: true },
   { to: '/admin/vocabulary', label: 'Bộ từ vựng', icon: Library },
   { to: '/admin/courses', label: 'Khóa học', icon: GraduationCap },
   { to: '/admin/lessons', label: 'Chương và bài học', icon: FileText },

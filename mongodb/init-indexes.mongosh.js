@@ -16,6 +16,12 @@ database.password_resets.createIndexes([
   { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
 ]);
 
+database.translation_reports.createIndexes([
+  { key: { id: 1 }, unique: true },
+  { key: { createdAt: -1 } },
+  { key: { userId: 1, status: 1 } },
+]);
+
 for (const name of ['words', 'word_sets', 'courses', 'exercises']) {
   database.getCollection(name).createIndexes([
     { key: { id: 1 }, unique: true },

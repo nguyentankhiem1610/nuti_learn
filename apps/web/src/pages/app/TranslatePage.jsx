@@ -1,9 +1,11 @@
-import { findKnownWords, relativeDay, translationSamples, wakingHint } from '@nuti/shared'
+import { findKnownWords, relativeDay, translationSamples, translationSources, wakingHint } from '@nuti/shared'
 import { combine, useCollection, useNuti, usePublished, useSlow } from '@nuti/shared/react'
-import { ArrowLeftRight, Bookmark, BookmarkCheck, Check, Copy, Info, Trash2, Volume2, X } from 'lucide-react'
+import { ArrowLeftRight, Bookmark, BookmarkCheck, Check, Copy, Flag, Info, Trash2, Volume2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { DictionaryEntries } from '../../components/learning/DictionaryEntries.jsx'
 import { DocumentTranslator } from '../../components/learning/DocumentTranslator.jsx'
+import { ReportDialog } from '../../components/learning/ReportDialog.jsx'
 import { Badge, Button, Card, CardHeader, Chips, EmptyState, IconButton, PageHeader, QueryBoundary, Skeleton, Tabs } from '../../components/ui/index.js'
 import { useAction } from '../../hooks/useAction.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
@@ -25,7 +27,7 @@ function CopyButton({ text }) {
 }
 
 function TextTranslator() {
-  const { translate, study, mode } = useNuti()
+  const { translate, study, mode, reports } = useNuti()
   const history = useCollection('translations')
   const words = usePublished('words')
   const { busy, run } = useAction()
@@ -36,6 +38,7 @@ function TextTranslator() {
   const [output, setOutput] = useState(null)
   const waking = useSlow(busy && !output)
   const [filter, setFilter] = useState('all')
+  const [reporting, setReporting] = useState(false)
   const latest = useRef(0)
   const to = from === 'en' ? 'vi' : 'en'
   useEffect(() => () => { latest.current = -1 }, [])
@@ -46,7 +49,7 @@ function TextTranslator() {
     const target = language === 'en' ? 'vi' : 'en'
     const { ok, result } = await run(() => translate({ text: source, from: language, to: target }))
     if (!ok || turn !== latest.current) return undefined
-    setOutput({ ...result, entryId: null, source })
+    setOutput({ ...result, entryId: null, sourceText: source.trim() })
     if (result.quality !== 'full') return undefined
     const { ok: stored, result: entry } = await run(() => study.saveTranslation({ from: language, to: target, source: source.trim(), result: result.result }))
     if (stored && turn === latest.current) setOutput((current) => ({ ...current, entryId: entry.id }))
@@ -70,13 +73,14 @@ function TextTranslator() {
   const submitSaved = async (item) => {
     const turn = latest.current
     const { ok, result } = await run(() => translate({ text: item.source, from: item.from, to: item.to }))
-    if (ok && turn === latest.current) setOutput({ ...result, source: item.source, entryId: item.id })
+    if (ok && turn === latest.current) setOutput({ ...result, sourceText: item.source, entryId: item.id })
   }
 
   const entry = history.items.find((item) => item.id === output?.entryId)
   const toggleSaved = (item) => run(() => history.collection.update(item.id, { saved: !item.saved }), item.saved ? 'Đã bỏ lưu' : 'Đã lưu bản dịch')
-  const english = from === 'en' ? output?.source : output?.result
+  const english = from === 'en' ? output?.sourceText : output?.result
   const known = output ? findKnownWords(english ?? '', words.items) : []
+  const source = translationSources[output?.source]
   const shown = history.items.filter((item) => filter === 'all' || item.saved)
 
   return (
@@ -108,6 +112,7 @@ function TextTranslator() {
               {busy && !output ? <div className="space-y-3"><Skeleton className="h-5 w-11/12" /><Skeleton className="h-5 w-3/4" />{waking && <p className="text-[15px] text-muted">{wakingHint}</p>}</div>
                 : output && output.quality !== 'none' ? <p lang={to} className="whitespace-pre-wrap font-medium text-ink">{output.result}</p>
                   : !output && <p className="text-muted">Bản dịch sẽ hiện ở đây</p>}
+              {source && <Badge tone={source.tone} className="mt-3">{source.label}</Badge>}
               {output?.missing.length > 0 && (
                 <div className="mt-3 flex gap-3 rounded-control bg-warning-soft p-3.5 text-[15px] text-warning-ink">
                   <Info className="mt-0.5 size-5 shrink-0" aria-hidden />
@@ -117,7 +122,9 @@ function TextTranslator() {
             </div>
             <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
               <IconButton icon={Volume2} label="Nghe bản dịch" disabled={!output || output.quality === 'none'} onClick={() => speech.toggle(output.result, { lang: locales[to] })} />
-              <span className="ml-auto" /><CopyButton text={output && output.quality !== 'none' ? output.result : ''} />
+              <span className="ml-auto" />
+              {reports && output && <Button variant="ghost" size="sm" icon={Flag} onClick={() => setReporting(true)}>Báo dịch sai</Button>}
+              <CopyButton text={output && output.quality !== 'none' ? output.result : ''} />
               <Button size="sm" variant={entry?.saved ? 'soft' : 'primary'} icon={entry?.saved ? BookmarkCheck : Bookmark} disabled={!entry} onClick={() => toggleSaved(entry)}>{entry?.saved ? 'Đã lưu' : 'Lưu'}</Button>
             </div>
           </div>
@@ -130,6 +137,9 @@ function TextTranslator() {
           {translationSamples[from].map((sample) => <button key={sample} type="button" onClick={() => trySample(sample)} className="rounded-control border border-line bg-surface px-3 py-2 text-left text-sm hover:border-primary hover:text-primary-ink">{sample}</button>)}
         </div>
       )}
+
+      {output?.entries?.length > 0 && <DictionaryEntries className="mt-6" word={output.sourceText} {...output} />}
+      {reporting && output && <ReportDialog text={output.sourceText} result={output.result} from={from} onClose={() => setReporting(false)} />}
 
       {output && output.quality !== 'none' && (
         <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">

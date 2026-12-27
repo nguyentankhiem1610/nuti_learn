@@ -1,7 +1,8 @@
 import { searchWords } from '@nuti/shared'
-import { combine, usePublished } from '@nuti/shared/react'
+import { combine, useLookup, usePublished } from '@nuti/shared/react'
 import { useState } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
+import { DictionaryEntries } from '../../components/learning/DictionaryEntries.jsx'
 import { WordCard } from '../../components/learning/WordCard.jsx'
 import { WordSearch } from '../../components/navigation/WordSearch.jsx'
 import { Button, Chips, EmptyState, PageHeader, QueryBoundary, Select } from '../../components/ui/index.js'
@@ -32,6 +33,7 @@ export default function DictionaryPage() {
     setSeenKey(key)
     if (navigation === 'PUSH') setQuery(urlQuery)
   }
+  const found = useLookup(query)
   const results = searchWords(words.items, query, { pos: get('pos'), level: get('level'), topic: get('topic') })
 
   return (
@@ -43,10 +45,11 @@ export default function DictionaryPage() {
         <Select aria-label="Từ loại" className="w-40!" value={get('pos')} onChange={(event) => set('pos', event.target.value)} placeholder="Mọi từ loại" options={posOptions} />
         <Select aria-label="Cấp độ" className="w-36!" value={get('level')} onChange={(event) => set('level', event.target.value)} placeholder="Mọi cấp độ" options={cefrOptions} />
       </div>
+      {found?.entries.length > 0 && <DictionaryEntries className="mb-5" word={query.trim()} {...found} />}
       <QueryBoundary query={combine(words)}>
         {() => results.length ? (
           <><p className="mb-3 text-sm text-muted" aria-live="polite">{results.length} mục từ</p><div className="grid grid-cols-1 gap-4 md:grid-cols-2">{results.map((word) => <WordCard key={word.id} word={word} />)}</div></>
-        ) : (
+        ) : !found?.entries.length && (
           <EmptyState title="Không tìm thấy từ phù hợp" description="Kiểm tra lại chính tả hoặc bỏ bớt bộ lọc."><Button variant="secondary" onClick={reset}>Xóa bộ lọc</Button></EmptyState>
         )}
       </QueryBoundary>

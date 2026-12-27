@@ -1,4 +1,5 @@
 import { explainGrammar } from '../logic/grammar.js'
+import { isShareableTerm } from '../logic/terms.js'
 import { createSampleTranslator } from '../logic/translate.js'
 import { createApiClient } from './apiClient.js'
 import { createDemoAuth, createMongoAuth } from './auth.js'
@@ -56,10 +57,19 @@ export function createNuti({
   // Máy chủ dịch chạy riêng, nhận token đăng nhập để hỏi API xem người dùng có hợp lệ không.
   const server = translateUrl?.trim() ? createTranslateServer({ url: translateUrl.trim(), getToken: () => api?.getToken() ?? null }) : null
 
+  /** Tra bản đã duyệt, từ điển rồi bản máy dịch đã lưu. Tra lỗi thì coi như chưa có, để vẫn dịch được bằng máy. */
+  const lookup = async ({ text, from }) => (api ? invoke('lookup', { text, from }).catch(() => null) : null)
+
   const translate = async ({ text, from, to }) => {
     let output
-    if (server) {
-      output = { result: await server.text({ text, from, to }), missing: [], quality: 'full' }
+    const known = await lookup({ text, from })
+    const details = { entries: known?.entries ?? [], ipa: known?.ipa ?? '', form: known?.form ?? null }
+    if (known?.text) {
+      output = { result: known.text, missing: [], quality: 'full', source: known.source, ...details }
+    } else if (server) {
+      output = { result: await server.text({ text, from, to }), missing: [], quality: 'full', source: 'machine', ...details }
+      // API tự hỏi lại máy dịch rồi mới lưu, nên ứng dụng không gửi bản dịch lên và không ai sửa lén được.
+      if (api && isShareableTerm(text)) invoke('remember', { text, from }).catch(() => {})
     } else if (api) {
       const data = await invoke('translate', { text, from, to })
       output = { result: data.text, missing: data.missing ?? [], quality: data.quality ?? 'full' }
@@ -81,6 +91,13 @@ export function createNuti({
     study: createStudyService(collections),
     content: createContentService(collections),
     translate,
+    lookup,
+    /** Báo dịch sai và duyệt bản sửa. Là null ở chế độ demo vì không có máy chủ để gửi tới. */
+    reports: api && {
+      send: (report) => invoke('report', report),
+      list: () => api.request('/api/reports'),
+      review: (id, patch) => api.request(`/api/reports/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch }),
+    },
     /** Dịch tệp PDF, Word và văn bản thuần. Là null khi chưa cấu hình máy chủ dịch. */
     documents: server && { translate: server.document, download: server.download },
     /** Nhận dạng chữ trong ảnh bằng máy chủ dịch. Chưa cấu hình máy chủ đó thì hỏi API; chế độ demo trả về null. */

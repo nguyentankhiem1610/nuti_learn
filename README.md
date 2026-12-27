@@ -21,6 +21,7 @@ Expo Go phải hỗ trợ Expo SDK 58. Nếu không, hoặc khi cần thử đ�
 | `npm run api` | Chạy máy chủ REST API kết nối MongoDB (tự khởi động lại khi sửa mã) |
 | `npm run api:start` | Chạy máy chủ REST API ở chế độ vận hành |
 | `npm run seed` | Tạo chỉ mục (indexes) và nạp dữ liệu học mẫu vào MongoDB |
+| `npm run dictionary` | Nạp từ điển Anh – Việt (`apps/api/data`) vào MongoDB |
 | `npm run make-admin -- <email>` | Cấp quyền quản trị viên (`admin`) cho tài khoản theo email |
 | `npm run web:build` | Đóng gói web vào `apps/web/dist` |
 | `npm test` | Kiểm tra logic dùng chung và luồng tích hợp MongoDB API |
@@ -69,6 +70,15 @@ Không bao giờ đặt `MONGODB_URI` hay `JWT_SECRET` vào `.env` của `apps/w
 ## Dịch văn bản và tệp
 
 Chạy máy chủ trong [server/](server/README.md) rồi đặt `VITE_TRANSLATE_URL=http://localhost:8000` trong `apps/web/.env` (ứng dụng Android dùng `EXPO_PUBLIC_TRANSLATE_URL`). Khi đã đặt, ứng dụng dùng máy chủ này ở cả chế độ demo lẫn MongoDB thay cho `/api/functions/translate`.
+
+### Từ điển, bản dịch dùng chung và báo dịch sai
+
+Khi có API, mỗi lần dịch sẽ tra theo thứ tự: bản đã duyệt, từ điển, bản máy dịch đã lưu, rồi mới gọi máy chủ dịch.
+
+- `npm run dictionary` nạp từ điển vào tập `dictionary`. Chạy lại vẫn an toàn. Nguồn và giấy phép nằm trong [apps/api/data/README.md](apps/api/data/README.md).
+- Từ và cụm từ tối đa 5 từ mà từ điển chưa có thì được lưu vào `translation_memory`. Câu dài, số, email và cụm có chữ hoa ở giữa (thường là tên riêng) không được lưu. API tự hỏi máy chủ dịch để lấy bản dịch, không nhận bản dịch do ứng dụng gửi lên.
+- API lấy địa chỉ máy chủ dịch từ `TRANSLATE_URL`, không có thì dùng `VITE_TRANSLATE_URL`. Thiếu cả hai thì vẫn dịch được nhưng không lưu từ mới.
+- Báo dịch sai nằm trong `translation_reports`. Quản trị viên duyệt ở `/admin/reports`, và có thể gỡ bản đã duyệt.
 
 ## Giới hạn hiện tại
 
