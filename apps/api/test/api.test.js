@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import test from 'node:test'
-import { createNuti } from '@nuti/shared'
+import { deflateRawSync } from 'node:zlib'
+import { createNuti, packDictionary } from '@nuti/shared'
 import * as sampleData from '@nuti/shared/data'
 import { createApiHandler } from '../src/app.js'
 import { ensureIndexes } from '../src/db.js'
@@ -406,4 +407,65 @@ test('tra từ điển trước, thiếu mới hỏi máy dịch rồi lưu lạ
   const count = translator.asked.length
   assert.match((await en(lan, long)).result, /trang hai/)
   assert.equal(translator.asked.length, count)
+})
+
+test('mất mạng: vẫn mở phiên đã đăng nhập, tra từ điển và bản đã duyệt trên máy', async (t) => {
+  const env = await startTestServer()
+  t.after(() => env.close())
+  const entries = [
+    { _id: 'fast', meaning: 'nhanh', entries: [{ pos: 'adj', meanings: ['nhanh', 'chắc chắn'] }] },
+    { _id: 'Polish', meaning: 'tiếng Ba Lan', entries: [] },
+    { _id: 'polish', meaning: 'đánh bóng', entries: [] },
+    { _id: 'a.m.', meaning: 'sáng', entries: [] },
+    ...Array.from({ length: 300 }, (_, index) => ({ _id: `word ${index}`, meaning: `từ ${index}`, entries: [] })),
+  ]
+  const packed = packDictionary(entries, deflateRawSync, 1000)
+  let online = true
+  const storage = memoryStorage()
+  const open = () => createNuti({
+    storage,
+    apiUrl: env.apiUrl,
+    translateUrl: 'http://127.0.0.1:9',
+    fetchImpl: (...args) => (online ? fetch(...args) : Promise.reject(new TypeError('Failed to fetch'))),
+    offlineDictionary: { prepare: async () => {}, open: async () => (offset, length) => packed.subarray(offset, offset + length) },
+  })
+  const en = (nuti, text) => nuti.translate({ text, from: 'en', to: 'vi' })
+
+  const first = open()
+  await first.auth.init()
+  await first.auth.signUp({ name: 'Lan', email: 'offline@nuti.test', password: 'Password123' })
+  const long = 'My phone number is on the second page.'
+  const approved = [
+    { _id: 'en:snow globe', from: 'en', source: 'snow globe', text: 'quả cầu tuyết', status: 'approved', createdAt: '2026-01-01' },
+    { _id: 'en:machine word', from: 'en', source: 'machine word', text: 'từ máy', status: 'machine', createdAt: '2026-01-01' },
+    { _id: `en:${long.toLowerCase()}`, from: 'en', source: long, text: 'riêng tư', status: 'approved', createdAt: '2026-01-01' },
+  ]
+  for (const doc of approved) await env.db.collection('translation_memory').insertOne(doc)
+  await first.reconnect({ force: true }) // đợi lần đồng bộ lúc đăng ký
+  await first.reconnect({ force: true })
+  await until(async () => (await storage.getItem('nuti:v1:offline:approved'))?.includes('snow globe'))
+  await until(() => storage.getItem('nuti:v1:offline:words'))
+  assert.doesNotMatch(await storage.getItem('nuti:v1:offline:approved'), /riêng tư|từ máy/)
+
+  // Mở lại ứng dụng khi không có mạng
+  online = false
+  const nuti = open()
+  await nuti.auth.init()
+  assert.equal(nuti.auth.getSnapshot().user.name, 'Lan')
+  const fast = await en(nuti, 'Fast')
+  assert.deepEqual([fast.result, fast.source, fast.offline, fast.entries[0].meanings.length], ['Nhanh', 'dictionary', true, 2])
+  assert.deepEqual([(await en(nuti, 'Polish')).result, (await en(nuti, 'polish')).result, (await en(nuti, 'a.m.')).result], ['Tiếng Ba Lan', 'đánh bóng', 'sáng'])
+  assert.equal((await en(nuti, 'word 123')).result, 'từ 123')
+  assert.deepEqual([(await en(nuti, 'snow globe')).result, (await en(nuti, 'snow globe')).source], ['quả cầu tuyết', 'approved'])
+  await assert.rejects(en(nuti, 'zebra'), /Không có mạng/)
+  await assert.rejects(en(nuti, long), /cần có mạng/)
+  await nuti.collections.words.load()
+  assert.equal(nuti.collections.words.getSnapshot().status, 'ready')
+
+  // Có mạng lại: bản đã duyệt mới về máy, bản đã gỡ thì mất
+  await env.db.collection('translation_memory').updateOne({ _id: 'en:snow globe' }, { $set: { text: 'cầu tuyết' } })
+  online = true
+  await nuti.reconnect({ force: true })
+  online = false
+  assert.equal((await en(nuti, 'snow globe')).result, 'cầu tuyết')
 })

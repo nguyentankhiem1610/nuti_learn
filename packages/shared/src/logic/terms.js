@@ -35,6 +35,11 @@ export const wordClasses = {
 }
 
 export const dictionaryCredit = { label: 'Nguồn: Wiktionary, giấy phép CC BY-SA 4.0', url: 'https://vi.wiktionary.org' }
+export const offlineHint = 'Đang không có mạng. Kết quả lấy từ từ điển trên máy.'
+export const offlineEmpty = ({ ready }) => (ready
+  ? 'Từ này chưa có trong từ điển trên máy. Hãy kết nối mạng để tìm thêm.'
+  : 'Không có mạng và từ điển chưa kịp tải về máy. Hãy kết nối mạng rồi thử lại.')
+
 export const reportStatuses = {
   pending: { label: 'Chờ duyệt', tone: 'warning' }, approved: { label: 'Đã duyệt', tone: 'accent' }, rejected: { label: 'Không dùng', tone: 'neutral' },
 }

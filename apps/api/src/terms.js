@@ -1,4 +1,4 @@
-import { createId, isShareableTerm, matchCase, termKey } from '@nuti/shared'
+import { createId, dictionarySpellings, isShareableTerm, matchCase, termKey } from '@nuti/shared'
 import { collections } from '@nuti/shared/schema'
 
 /** Từ điển nền, kho bản dịch dùng chung và các báo cáo dịch sai. Không nằm trong /api/collections. */
@@ -11,6 +11,7 @@ const MAX_NOTE = 500
 const MAX_PENDING = 50
 const MAX_MACHINE = 100_000
 const MAX_LISTED = 300
+const MAX_APPROVED = 20_000
 
 const memoryId = (from, text) => `${from}:${termKey(text)}`
 const now = () => new Date().toISOString()
@@ -28,9 +29,7 @@ export function createTerms({ db, translateUrl, fetchImpl = globalThis.fetch, Ht
 
   /** Ưu tiên đúng cách viết hoa ("Polish" khác "polish"), rồi đến dạng chữ thường. */
   const findInDictionary = async (text) => {
-    const typed = text.normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().replace(/[\s.!…]+$/, '')
-    const lower = typed.toLowerCase()
-    const spellings = [...new Set([typed, lower, lower.charAt(0).toUpperCase() + lower.slice(1), lower.toUpperCase()])]
+    const spellings = dictionarySpellings(text)
     const docs = await db.collection(DICTIONARY).find({ _id: { $in: spellings } }).toArray()
     return spellings.map((spelling) => docs.find((doc) => doc._id === spelling)).find(Boolean) ?? null
   }
@@ -108,6 +107,15 @@ export function createTerms({ db, translateUrl, fetchImpl = globalThis.fetch, Ht
     return { id: doc.id }
   }
 
+  /**
+   * Bản đã duyệt để ứng dụng giữ trên máy, dùng khi mất mạng: [["en:fast", "nhanh"], ...].
+   * Chỉ gồm từ và cụm ngắn. Câu dài có thể là văn bản riêng của người báo nên không đưa vào danh sách.
+   */
+  const listApproved = async () => {
+    const docs = await memory.find({ status: 'approved' }).sort({ createdAt: -1 }).limit(MAX_APPROVED).toArray()
+    return { items: docs.filter((doc) => isShareableTerm(doc.source)).map((doc) => [doc._id, doc.text]) }
+  }
+
   const listReports = async () => {
     const docs = await reports.find({}).sort({ createdAt: -1 }).limit(MAX_LISTED).toArray()
     return docs.map(({ _id, userId: _userId, key: _key, ...item }) => item)
@@ -134,7 +142,7 @@ export function createTerms({ db, translateUrl, fetchImpl = globalThis.fetch, Ht
     return result
   }
 
-  return { lookup, remember, report, listReports, review, readText }
+  return { lookup, remember, report, listApproved, listReports, review, readText }
 }
 
 const isShareableLength = (text) => text.length <= 80 && !text.includes('\n')

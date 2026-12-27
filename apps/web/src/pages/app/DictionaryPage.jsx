@@ -1,4 +1,4 @@
-import { searchWords } from '@nuti/shared'
+import { offlineEmpty, searchWords } from '@nuti/shared'
 import { combine, useLookup, usePublished } from '@nuti/shared/react'
 import { useState } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
@@ -50,7 +50,7 @@ export default function DictionaryPage() {
         {() => results.length ? (
           <><p className="mb-3 text-sm text-muted" aria-live="polite">{results.length} mục từ</p><div className="grid grid-cols-1 gap-4 md:grid-cols-2">{results.map((word) => <WordCard key={word.id} word={word} />)}</div></>
         ) : !found?.entries.length && (
-          <EmptyState title="Không tìm thấy từ phù hợp" description="Kiểm tra lại chính tả hoặc bỏ bớt bộ lọc."><Button variant="secondary" onClick={reset}>Xóa bộ lọc</Button></EmptyState>
+          <EmptyState title="Không tìm thấy từ phù hợp" description={found?.offline ? offlineEmpty(found) : 'Kiểm tra lại chính tả hoặc bỏ bớt bộ lọc.'}><Button variant="secondary" onClick={reset}>Xóa bộ lọc</Button></EmptyState>
         )}
       </QueryBoundary>
     </>

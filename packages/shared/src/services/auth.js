@@ -120,7 +120,7 @@ export function createMongoAuth({ storage, api, onUserChange, getInitialResetTok
 
       api.setToken(saved.token)
       try {
-        const { user } = await api.request('/api/auth/me', { skipAuthHandler: true })
+        const { user } = await api.request('/api/auth/me', { skipAuthHandler: true, timeout: 8000 })
         await apply({ token: saved.token, user })
       } catch (error) {
         if (error?.status === 401 || error?.status === 403) {

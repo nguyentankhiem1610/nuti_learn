@@ -1,4 +1,4 @@
-import { findKnownWords, relativeDay, translationSamples, translationSources, wakingHint } from '@nuti/shared'
+import { findKnownWords, offlineHint, relativeDay, translationSamples, translationSources, wakingHint } from '@nuti/shared'
 import { combine, useCollection, useNuti, usePublished, useSlow } from '@nuti/shared/react'
 import { ArrowLeftRight, Bookmark, BookmarkCheck, Check, Copy, Flag, Info, Trash2, Volume2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -50,7 +50,8 @@ function TextTranslator() {
     const { ok, result } = await run(() => translate({ text: source, from: language, to: target }))
     if (!ok || turn !== latest.current) return undefined
     setOutput({ ...result, entryId: null, sourceText: source.trim() })
-    if (result.quality !== 'full') return undefined
+    // Mất mạng thì không ghi được lịch sử lên máy chủ.
+    if (result.quality !== 'full' || result.offline) return undefined
     const { ok: stored, result: entry } = await run(() => study.saveTranslation({ from: language, to: target, source: source.trim(), result: result.result }))
     if (stored && turn === latest.current) setOutput((current) => ({ ...current, entryId: entry.id }))
     return undefined
@@ -113,6 +114,7 @@ function TextTranslator() {
                 : output && output.quality !== 'none' ? <p lang={to} className="whitespace-pre-wrap font-medium text-ink">{output.result}</p>
                   : !output && <p className="text-muted">Bản dịch sẽ hiện ở đây</p>}
               {source && <Badge tone={source.tone} className="mt-3">{source.label}</Badge>}
+              {output?.offline && <p className="mt-3 text-[15px] text-muted">{offlineHint}</p>}
               {output?.missing.length > 0 && (
                 <div className="mt-3 flex gap-3 rounded-control bg-warning-soft p-3.5 text-[15px] text-warning-ink">
                   <Info className="mt-0.5 size-5 shrink-0" aria-hidden />
@@ -123,7 +125,7 @@ function TextTranslator() {
             <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
               <IconButton icon={Volume2} label="Nghe bản dịch" disabled={!output || output.quality === 'none'} onClick={() => speech.toggle(output.result, { lang: locales[to] })} />
               <span className="ml-auto" />
-              {reports && output && <Button variant="ghost" size="sm" icon={Flag} onClick={() => setReporting(true)}>Báo dịch sai</Button>}
+              {reports && output && !output.offline && <Button variant="ghost" size="sm" icon={Flag} onClick={() => setReporting(true)}>Báo dịch sai</Button>}
               <CopyButton text={output && output.quality !== 'none' ? output.result : ''} />
               <Button size="sm" variant={entry?.saved ? 'soft' : 'primary'} icon={entry?.saved ? BookmarkCheck : Bookmark} disabled={!entry} onClick={() => toggleSaved(entry)}>{entry?.saved ? 'Đã lưu' : 'Lưu'}</Button>
             </div>

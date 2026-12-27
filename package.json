@@ -19,6 +19,7 @@
     "tokens": "npm run build -w @nuti/design-system",
     "seed": "npm run seed -w @nuti/api",
     "dictionary": "npm run dictionary -w @nuti/api",
+    "dictionary:offline": "npm run dictionary:offline -w @nuti/api",
     "make-admin": "npm run make-admin -w @nuti/api --",
     "test": "npm test -w @nuti/shared && npm test -w @nuti/api",
     "lint": "oxlint apps packages"

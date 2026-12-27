@@ -7,23 +7,32 @@ export function createApiClient({ apiUrl, fetchImpl = globalThis.fetch, onUnauth
       token = nextToken || null
     },
     getToken: () => token,
-    async request(path, { method = 'GET', body, skipAuthHandler = false } = {}) {
+    async request(path, { method = 'GET', body, skipAuthHandler = false, timeout } = {}) {
       const headers = {}
       if (token) headers.Authorization = `Bearer ${token}`
       if (body !== undefined) headers['Content-Type'] = 'application/json'
 
+      // Mạng yếu có thể treo rất lâu, nên lệnh nào có cách xử lý khi mất mạng thì đặt timeout.
+      const controller = timeout ? new AbortController() : null
+      const timer = controller && setTimeout(() => controller.abort(), timeout)
       let response
+      let text
       try {
         response = await fetchImpl(`${baseUrl}${path}`, {
           method,
           headers,
           ...(body !== undefined && { body: JSON.stringify(body) }),
+          ...(controller && { signal: controller.signal }),
         })
+        text = await response.text()
       } catch {
-        throw new Error('Không kết nối được máy chủ dữ liệu. Hãy kiểm tra máy chủ API và kết nối mạng.')
+        const error = new Error('Không kết nối được máy chủ dữ liệu. Hãy kiểm tra máy chủ API và kết nối mạng.')
+        error.offline = true
+        throw error
+      } finally {
+        clearTimeout(timer)
       }
 
-      const text = await response.text()
       let data = null
       if (text) {
         try {

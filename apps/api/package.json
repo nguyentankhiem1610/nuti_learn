@@ -8,6 +8,7 @@
     "start": "node --env-file-if-exists=.env src/server.js",
     "seed": "node --env-file-if-exists=.env src/scripts/seed.js",
     "dictionary": "node --env-file-if-exists=.env src/scripts/dictionary.js",
+    "dictionary:offline": "node src/scripts/offlineDictionary.js",
     "make-admin": "node --env-file-if-exists=.env src/scripts/makeAdmin.js",
     "test": "node --test"
   },

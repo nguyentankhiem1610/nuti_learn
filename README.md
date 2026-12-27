@@ -22,6 +22,7 @@ Expo Go phải hỗ trợ Expo SDK 58. Nếu không, hoặc khi cần thử đ�
 | `npm run api:start` | Chạy máy chủ REST API ở chế độ vận hành |
 | `npm run seed` | Tạo chỉ mục (indexes) và nạp dữ liệu học mẫu vào MongoDB |
 | `npm run dictionary` | Nạp từ điển Anh – Việt (`apps/api/data`) vào MongoDB |
+| `npm run dictionary:offline` | Đóng gói lại từ điển dùng khi mất mạng, chỉ cần khi `apps/api/data` thay đổi |
 | `npm run make-admin -- <email>` | Cấp quyền quản trị viên (`admin`) cho tài khoản theo email |
 | `npm run web:build` | Đóng gói web vào `apps/web/dist` |
 | `npm test` | Kiểm tra logic dùng chung và luồng tích hợp MongoDB API |
@@ -75,6 +76,7 @@ Chạy máy chủ trong [server/](server/README.md) rồi đặt `VITE_TRANSLATE
 
 Khi có API, mỗi lần dịch sẽ tra theo thứ tự: bản đã duyệt, từ điển, bản máy dịch đã lưu, rồi mới gọi máy chủ dịch.
 
+- Mất mạng thì tra từ điển nén trên máy (`packages/assets/data/en-vi.db`, 3,4 MB): app mobile đóng sẵn trong bản cài, web và bản .exe tải một lần sau khi đăng nhập. Bản đã duyệt (chỉ từ và cụm ngắn) được cập nhật về máy khi có mạng. Web mở được khi mất mạng nhờ `sw.js`, tạo lúc build từ `apps/web/sw.template.js`.
 - `npm run dictionary` nạp từ điển vào tập `dictionary`. Chạy lại vẫn an toàn. Nguồn và giấy phép nằm trong [apps/api/data/README.md](apps/api/data/README.md).
 - Từ và cụm từ tối đa 5 từ mà từ điển chưa có thì được lưu vào `translation_memory`. Câu dài, số, email và cụm có chữ hoa ở giữa (thường là tên riêng) không được lưu. API tự hỏi máy chủ dịch để lấy bản dịch, không nhận bản dịch do ứng dụng gửi lên.
 - API lấy địa chỉ máy chủ dịch từ `TRANSLATE_URL`, không có thì dùng `VITE_TRANSLATE_URL`. Thiếu cả hai thì vẫn dịch được nhưng không lưu từ mới.

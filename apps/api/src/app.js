@@ -288,6 +288,11 @@ export function createApiHandler({
           return
         }
 
+        if (fn === 'approved') {
+          sendJson(req, res, 200, await terms.listApproved())
+          return
+        }
+
         if (fn === 'remember') {
           const text = terms.readText(body.text, 'từ cần lưu')
           sendJson(req, res, 200, await terms.remember({ text, from, authorization: req.headers.authorization }))

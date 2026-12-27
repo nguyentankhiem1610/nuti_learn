@@ -1,6 +1,6 @@
 # Xuất Nuti thành ứng dụng
 
-Các lệnh dưới đây chạy trong PowerShell. Mọi bản cài đều dùng chung dữ liệu với https://nutilearn.vercel.app và cần có mạng.
+Các lệnh dưới đây chạy trong PowerShell. Mọi bản cài đều dùng chung dữ liệu với https://nutilearn.vercel.app và cần có mạng. Khi mất mạng, sau ít nhất một lần đăng nhập, vẫn tra và dịch được các từ có trong từ điển.
 
 | Thiết bị | Cách làm | Chi phí |
 |---|---|---|

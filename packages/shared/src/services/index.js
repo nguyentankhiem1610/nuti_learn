@@ -7,6 +7,7 @@ import { createCollection } from './collection.js'
 import { createContentService } from './content.js'
 import { createLocalDriver } from './localDriver.js'
 import { createMongoDriver } from './mongoDriver.js'
+import { createOffline } from './offline.js'
 import { collections as collectionSchema, isUserCollection } from './schema.js'
 import { createStudyService } from './study.js'
 import { createTranslateServer } from './translateServer.js'
@@ -15,11 +16,13 @@ import { createTranslateServer } from './translateServer.js'
  * Điểm khởi tạo duy nhất cho cả hai ứng dụng (Web và Android).
  * Có apiUrl: kết nối máy chủ API lưu trữ trên MongoDB. Không có: chạy demo trên thiết bị.
  * Có translateUrl: dịch bằng máy chủ trong server/, ở cả hai chế độ.
+ * Có offlineDictionary: tra được từ điển khi mất mạng, xem services/offline.js.
  */
 export function createNuti({
   storage,
   apiUrl,
   translateUrl,
+  offlineDictionary,
   fetchImpl = globalThis.fetch,
   getInitialResetToken,
   clearInitialResetToken,
@@ -35,7 +38,8 @@ export function createNuti({
       })
     : null
 
-  const driver = api ? createMongoDriver({ api }) : createLocalDriver({ storage, getUserId })
+  const offline = api && createOffline({ storage, api, dictionary: offlineDictionary })
+  const driver = api ? offline.keepWords(createMongoDriver({ api })) : createLocalDriver({ storage, getUserId })
   const collections = Object.fromEntries(
     Object.keys(collectionSchema).map((name) => [name, createCollection(name, driver)]),
   )
@@ -52,20 +56,59 @@ export function createNuti({
     ? createMongoAuth({ storage, api, onUserChange, getInitialResetToken, clearInitialResetToken })
     : createDemoAuth({ storage, onUserChange })
 
-  const invoke = (name, body) => api.request(`/api/functions/${name}`, { method: 'POST', body })
+  const invoke = (name, body, options) => api.request(`/api/functions/${name}`, { method: 'POST', body, ...options })
+
+  let disconnected = false
+  /** Có mạng lại hoặc mở lại ứng dụng: lấy bản đã duyệt mới và tải lại những phần từng tải lỗi. */
+  const reconnect = async ({ force = false } = {}) => {
+    if (!api || !userId) return
+    await offline.sync({ force })
+    for (const collection of Object.values(collections)) {
+      if (collection.getSnapshot().status === 'error') collection.load()
+    }
+  }
+  if (api) {
+    let signedIn = null
+    auth.subscribe(() => {
+      const id = auth.getSnapshot().user?.id ?? null
+      if (id === signedIn) return
+      signedIn = id
+      if (!id) return
+      collections.words.load()
+      offline.sync({ force: true })
+    })
+  }
 
   // Máy chủ dịch chạy riêng, nhận token đăng nhập để hỏi API xem người dùng có hợp lệ không.
   const server = translateUrl?.trim() ? createTranslateServer({ url: translateUrl.trim(), getToken: () => api?.getToken() ?? null }) : null
 
-  /** Tra bản đã duyệt, từ điển rồi bản máy dịch đã lưu. Tra lỗi thì coi như chưa có, để vẫn dịch được bằng máy. */
-  const lookup = async ({ text, from }) => (api ? invoke('lookup', { text, from }).catch(() => null) : null)
+  /**
+   * Tra bản đã duyệt, từ điển rồi bản máy dịch đã lưu. Không hỏi được máy chủ thì tra bản lưu trên máy.
+   * `unreachable` là true khi mất mạng, để không gọi máy dịch vô ích.
+   */
+  const lookup = async ({ text, from }) => {
+    if (!api) return null
+    try {
+      const known = await invoke('lookup', { text, from }, { timeout: 10000 })
+      if (disconnected) {
+        disconnected = false
+        reconnect({ force: true })
+      }
+      return known
+    } catch (error) {
+      if (error.offline) disconnected = true
+      return { ...(await offline.lookup({ text, from })), unreachable: Boolean(error.offline) }
+    }
+  }
 
   const translate = async ({ text, from, to }) => {
     let output
     const known = await lookup({ text, from })
-    const details = { entries: known?.entries ?? [], ipa: known?.ipa ?? '', form: known?.form ?? null }
+    const details = { entries: known?.entries ?? [], ipa: known?.ipa ?? '', form: known?.form ?? null, offline: Boolean(known?.offline) }
     if (known?.text) {
       output = { result: known.text, missing: [], quality: 'full', source: known.source, ...details }
+    } else if (known?.unreachable) {
+      throw new Error(known.ready ? needsNetwork(text) : 'Không có mạng và từ điển chưa kịp tải về máy. Hãy kết nối mạng rồi thử lại.')
     } else if (server) {
       output = { result: await server.text({ text, from, to }), missing: [], quality: 'full', source: 'machine', ...details }
       // API tự hỏi lại máy dịch rồi mới lưu, nên ứng dụng không gửi bản dịch lên và không ai sửa lén được.
@@ -92,6 +135,7 @@ export function createNuti({
     content: createContentService(collections),
     translate,
     lookup,
+    reconnect,
     /**
      * Bật máy dịch sớm khi văn bản đang gõ chắc chắn cần tới nó.
      * Từ và cụm từ ngắn có thể có sẵn trong từ điển, nên chưa bật để đỡ tốn tín dụng.
@@ -119,3 +163,7 @@ export function createNuti({
     },
   }
 }
+
+const needsNetwork = (text) => (/\s/.test(text.trim())
+  ? 'Không có mạng. Khi ngoại tuyến Nuti chỉ dịch được từ và cụm từ có trong từ điển, còn câu này cần có mạng.'
+  : `Không có mạng và từ điển trên máy chưa có “${text.trim()}”. Hãy kết nối mạng để dịch.`)
