@@ -8,14 +8,17 @@ import { createLocalDriver } from './localDriver.js'
 import { createMongoDriver } from './mongoDriver.js'
 import { collections as collectionSchema, isUserCollection } from './schema.js'
 import { createStudyService } from './study.js'
+import { createTranslateServer } from './translateServer.js'
 
 /**
  * Điểm khởi tạo duy nhất cho cả hai ứng dụng (Web và Android).
  * Có apiUrl: kết nối máy chủ API lưu trữ trên MongoDB. Không có: chạy demo trên thiết bị.
+ * Có translateUrl: dịch bằng máy chủ trong server/, ở cả hai chế độ.
  */
 export function createNuti({
   storage,
   apiUrl,
+  translateUrl,
   fetchImpl = globalThis.fetch,
   getInitialResetToken,
   clearInitialResetToken,
@@ -50,9 +53,14 @@ export function createNuti({
 
   const invoke = (name, body) => api.request(`/api/functions/${name}`, { method: 'POST', body })
 
+  // Máy chủ dịch chạy riêng, không cần và không nhận token đăng nhập MongoDB.
+  const server = translateUrl?.trim() ? createTranslateServer({ url: translateUrl.trim(), getToken: () => null }) : null
+
   const translate = async ({ text, from, to }) => {
     let output
-    if (api) {
+    if (server) {
+      output = { result: await server.text({ text, from, to }), missing: [], quality: 'full' }
+    } else if (api) {
       const data = await invoke('translate', { text, from, to })
       output = { result: data.text, missing: data.missing ?? [], quality: data.quality ?? 'full' }
     } else {
@@ -73,6 +81,8 @@ export function createNuti({
     study: createStudyService(collections),
     content: createContentService(collections),
     translate,
+    /** Dịch tệp PDF, Word và văn bản thuần. Là null khi chưa cấu hình máy chủ dịch. */
+    documents: server && { translate: server.document, download: server.download },
     /** Nhận dạng chữ trong ảnh qua endpoint /api/functions/ocr; chế độ demo trả về null. */
     recognizeText: async (imageBase64) => (api ? (await invoke('ocr', { image: imageBase64 })).text : null),
     async clearLearningData() {

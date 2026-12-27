@@ -5,7 +5,8 @@ import { useLocalSearchParams } from 'expo-router'
 import { ArrowLeftRight, Bookmark, BookmarkCheck, Copy, Trash2, Volume2, X } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import { Keyboard, Pressable, View } from 'react-native'
-import { Button, Card, IconButton, Input, Row, Screen, Section, Text } from '../components/ui/index.js'
+import { DocumentTranslator } from '../components/learning/DocumentTranslator.jsx'
+import { Button, Card, Chips, IconButton, Input, Row, Screen, Section, Text } from '../components/ui/index.js'
 import { useAction } from '../hooks/useAction.js'
 import { notify } from '../services/feedback.js'
 import { speak } from '../services/speech.js'
@@ -18,6 +19,7 @@ export default function TranslateScreen() {
   const { translate, study, mode } = useNuti()
   const history = useCollection('translations')
   const { busy, run } = useAction()
+  const [view, setView] = useState('text')
   const [from, setFrom] = useState('en')
   const [text, setText] = useState(initial)
   const [output, setOutput] = useState(null)
@@ -48,7 +50,9 @@ export default function TranslateScreen() {
 
   return (
     <Screen>
+      <Chips value={view} onChange={setView} options={[{ value: 'text', label: 'Văn bản' }, { value: 'document', label: 'Tệp PDF, Word' }]} />
       <Card padded={false}><Row style={{ justifyContent: 'space-between', padding: 6 }}><Text weight="semibold" color="ink" align="center" style={{ flex: 1 }}>{names[from]}</Text><IconButton soft icon={ArrowLeftRight} label="Đổi chiều dịch" onPress={swap} /><Text weight="semibold" color="ink" align="center" style={{ flex: 1 }}>{names[to]}</Text></Row></Card>
+      {view === 'document' ? <DocumentTranslator from={from} to={to} /> : <>
       <View style={{ gap: 10 }}>
         <Input multiline value={text} onChangeText={edit} maxLength={5000} accessibilityLabel="Văn bản cần dịch" placeholder="Nhập hoặc dán văn bản" style={{ minHeight: 130 }} />
         <Row gap={4}><IconButton icon={Volume2} label="Nghe văn bản gốc" disabled={!text.trim()} onPress={() => speak(text, locales[from])} /><IconButton icon={X} label="Xóa văn bản" disabled={!text} onPress={() => edit('')} /><View style={{ flex: 1 }} /><Button small title="Dịch" loading={busy && !output} disabled={!text.trim()} onPress={() => submit(text, from)} style={{ minWidth: 110 }} /></Row>
@@ -65,6 +69,7 @@ export default function TranslateScreen() {
           <Row key={item.id} gap={0}><Pressable accessibilityRole="button" onPress={() => open(item.source, item.from, item.id)} style={{ flex: 1, padding: 14 }}><Text weight="medium" color="ink" numberOfLines={1}>{item.source}</Text><Text size="sm" numberOfLines={1}>{item.result}</Text></Pressable><IconButton icon={Trash2} label="Xóa khỏi lịch sử" onPress={() => run(() => history.collection.remove(item.id))} /></Row>
         ))}</Card></Section>
       )}
+      </>}
     </Screen>
   )
 }

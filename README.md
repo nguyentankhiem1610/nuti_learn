@@ -45,6 +45,7 @@ packages/
   shared/             Logic, dữ liệu mẫu, kiểm tra biểu mẫu, dịch vụ, React hook
   design-system/      Màu, cỡ chữ, bo góc, chuyển động
   assets/             Linh vật, ảnh bìa, chuyển động dạng SVG và dữ liệu
+server/               Máy chủ dịch văn bản và tệp PDF, Word (Python)
 mongodb/              Tệp tham chiếu tạo chỉ mục MongoDB trên mongosh
 ```
 
@@ -64,6 +65,10 @@ Xem hướng dẫn từng bước đầy đủ (cả MongoDB cài trên máy l�
    ```
 
 Không bao giờ đặt `MONGODB_URI` hay `JWT_SECRET` vào `.env` của `apps/web` hoặc `apps/mobile`.
+
+## Dịch văn bản và tệp
+
+Chạy máy chủ trong [server/](server/README.md) rồi đặt `VITE_TRANSLATE_URL=http://localhost:8000` trong `apps/web/.env` (ứng dụng Android dùng `EXPO_PUBLIC_TRANSLATE_URL`). Khi đã đặt, ứng dụng dùng máy chủ này ở cả chế độ demo lẫn MongoDB thay cho `/api/functions/translate`.
 
 ## Giới hạn hiện tại
 

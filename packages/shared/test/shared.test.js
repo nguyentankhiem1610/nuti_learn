@@ -105,3 +105,31 @@ test('bộ dịch mẫu không bịa câu chưa biết', async () => {
   assert.equal(mixed.quality, 'partial')
   assert.deepEqual(mixed.missing, ['Zebras paint clouds.'])
 })
+
+test('máy chủ dịch: văn bản, theo dõi tệp và báo lỗi', async (t) => {
+  const steps = [{ id: 'a', status: 'queued' }, { id: 'a', status: 'running', done: 1, total: 2 }, { id: 'a', status: 'done', name: 'x (vi).pdf' }]
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
+    calls.push([options.method ?? 'GET', url])
+    if (url.endsWith('/translate')) return Response.json({ text: 'Xin chào' })
+    if (options.method === 'DELETE') return new Response(null, { status: 204 })
+    return Response.json(steps.length > 1 ? steps.shift() : steps[0])
+  })
+  const nuti = createNuti({ storage: memoryStorage(), translateUrl: 'http://dich.test/' })
+  const { result, quality } = await nuti.translate({ text: 'Hello', from: 'en', to: 'vi' })
+  assert.deepEqual([result, quality], ['Xin chào', 'full'])
+
+  const input = { file: new Blob(['x']), name: 'x.pdf', from: 'en', to: 'vi', interval: 1 }
+  const seen = []
+  assert.equal((await nuti.documents.translate({ ...input, onProgress: (job) => seen.push(job.status) })).name, 'x (vi).pdf')
+  assert.deepEqual(seen, ['queued', 'running'])
+  assert.equal((await nuti.documents.download('a')).url, 'http://dich.test/documents/a/file')
+
+  steps.splice(0, steps.length, { id: 'b', status: 'running' })
+  assert.equal(await nuti.documents.translate({ ...input, isCancelled: () => true }), null)
+  assert.deepEqual(calls.at(-1), ['DELETE', 'http://dich.test/documents/b'])
+
+  steps.splice(0, steps.length, { id: 'c', status: 'error', error: 'PDF này là bản scan.' })
+  await assert.rejects(nuti.documents.translate(input), /bản scan/)
+  assert.equal(createNuti({ storage: memoryStorage() }).documents, null)
+})

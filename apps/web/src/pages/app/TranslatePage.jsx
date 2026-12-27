@@ -3,7 +3,8 @@ import { combine, useCollection, useNuti, usePublished } from '@nuti/shared/reac
 import { ArrowLeftRight, Bookmark, BookmarkCheck, Check, Copy, Info, Trash2, Volume2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Badge, Button, Card, CardHeader, Chips, EmptyState, IconButton, PageHeader, QueryBoundary, Skeleton } from '../../components/ui/index.js'
+import { DocumentTranslator } from '../../components/learning/DocumentTranslator.jsx'
+import { Badge, Button, Card, CardHeader, Chips, EmptyState, IconButton, PageHeader, QueryBoundary, Skeleton, Tabs } from '../../components/ui/index.js'
 import { useAction } from '../../hooks/useAction.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { useSpeech } from '../../hooks/useSpeech.js'
@@ -23,8 +24,7 @@ function CopyButton({ text }) {
   return <Button variant="secondary" size="sm" icon={copied ? Check : Copy} disabled={!text} onClick={copy}>{copied ? 'Đã sao chép' : 'Sao chép'}</Button>
 }
 
-export default function TranslatePage() {
-  usePageTitle('Dịch thuật')
+function TextTranslator() {
   const { translate, study, mode } = useNuti()
   const history = useCollection('translations')
   const words = usePublished('words')
@@ -80,7 +80,6 @@ export default function TranslatePage() {
 
   return (
     <>
-      <PageHeader title="Dịch thuật" description="Dịch Anh – Việt hai chiều, kèm giải thích cấu trúc câu." />
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
           <div className="flex items-center gap-2 text-[15px] font-semibold text-ink">
@@ -172,6 +171,18 @@ export default function TranslatePage() {
           )}
         </QueryBoundary>
       </section>
+    </>
+  )
+}
+
+export default function TranslatePage() {
+  usePageTitle('Dịch thuật')
+  const [view, setView] = useState('text')
+  return (
+    <>
+      <PageHeader title="Dịch thuật" description="Dịch Anh – Việt hai chiều cho văn bản và tệp." />
+      <Tabs label="Loại nội dung cần dịch" value={view} onChange={setView} options={[{ value: 'text', label: 'Văn bản' }, { value: 'document', label: 'Tệp PDF, Word' }]} />
+      {view === 'text' ? <TextTranslator /> : <DocumentTranslator />}
     </>
   )
 }
