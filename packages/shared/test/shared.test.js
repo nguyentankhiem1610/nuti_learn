@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as data from '../src/data/index.js'
 import {
-  buildQueue, cardStatus, computeStats, createNuti, explainGrammar, grade, orderingTokens, schedule, searchWords,
+  buildQueue, cardStatus, computeStats, createNuti, explainGrammar, grade, isNewerVersion, orderingTokens, schedule, searchWords,
 } from '../src/index.js'
 
 const memoryStorage = () => {
@@ -168,4 +168,12 @@ test('máy chủ dịch nhận token đăng nhập', async (t) => {
   await nuti.translate({ text: 'Hello', from: 'en', to: 'vi' })
   assert.equal(sent.Authorization, 'Bearer abc')
   assert.equal((await nuti.documents.download('a')).headers.Authorization, 'Bearer abc')
+})
+
+test('chỉ báo cập nhật khi phiên bản trên GitHub mới hơn', () => {
+  assert.equal(isNewerVersion('1.0.10', '1.0.9'), true)
+  assert.equal(isNewerVersion('2.0.0', '1.9.9'), true)
+  assert.equal(isNewerVersion('1.0.1', '1.0.1'), false)
+  assert.equal(isNewerVersion('1.0.9', '1.1.0'), false)
+  assert.equal(isNewerVersion(undefined, '1.0.0'), false)
 })

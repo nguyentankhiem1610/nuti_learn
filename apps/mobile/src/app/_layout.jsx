@@ -11,6 +11,7 @@ import * as SystemUI from 'expo-system-ui'
 import { useEffect } from 'react'
 import { View } from 'react-native'
 import { FloatingAssistant } from '../components/assistant/FloatingAssistant.jsx'
+import { UpdateNotice } from '../components/UpdateNotice.jsx'
 import { fontFamily } from '../components/ui/index.js'
 import { ThemeProvider, useTheme } from '../contexts/ThemeContext.jsx'
 import { useReminderSync } from '../hooks/useReminderSync.js'
@@ -59,6 +60,7 @@ function Navigator() {
         </Stack.Protected>
       </Stack>
       <FloatingAssistant />
+      <UpdateNotice />
       </View>
     </NavigationTheme>
   )
