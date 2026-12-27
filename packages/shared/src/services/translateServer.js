@@ -1,4 +1,6 @@
 const OFFLINE = 'Chưa kết nối được máy chủ dịch. Hãy kiểm tra máy chủ dịch đang chạy rồi thử lại.'
+const SLOW = 'Máy chủ dịch phản hồi quá lâu. Hãy thử lại sau ít phút.'
+export const wakingHint = 'Máy dịch đang khởi động, thường mất khoảng một phút. Bạn giữ màn hình này nhé.'
 const finished = ['done', 'error', 'cancelled']
 
 export const documentTypes = {
@@ -19,16 +21,21 @@ export function createTranslateServer({ url, getToken }) {
     return token ? { Authorization: `Bearer ${token}` } : {}
   }
 
-  const request = async (path, { json, ...options } = {}) => {
+  const request = async (path, { json, timeout = 180000, ...options } = {}) => {
     let response
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeout)
     try {
       response = await fetch(base + path, {
         ...options,
+        signal: controller.signal,
         headers: { ...(json && { 'Content-Type': 'application/json' }), ...(await headers()) },
         ...(json && { body: JSON.stringify(json) }),
       })
     } catch (error) {
-      throw new Error(OFFLINE, { cause: error })
+      throw new Error(controller.signal.aborted ? SLOW : OFFLINE, { cause: error })
+    } finally {
+      clearTimeout(timer)
     }
     if (response.ok) return response
     const { detail } = await response.json().catch(() => ({}))
@@ -38,6 +45,11 @@ export function createTranslateServer({ url, getToken }) {
   return {
     async text({ text, from, to }) {
       return (await (await request('/translate', { method: 'POST', json: { text, from, to } })).json()).text
+    },
+
+    /** Đọc chữ trong ảnh (base64). Chuỗi rỗng nghĩa là ảnh không có chữ. */
+    async readImage(image) {
+      return (await (await request('/ocr', { method: 'POST', json: { image } })).json()).text
     },
 
     /**
@@ -50,7 +62,7 @@ export function createTranslateServer({ url, getToken }) {
       form.append('name', name)
       form.append('from', from)
       form.append('to', to)
-      let job = await (await request('/documents', { method: 'POST', body: form })).json()
+      let job = await (await request('/documents', { method: 'POST', body: form, timeout: 600000 })).json()
       let failures = 0
       while (!finished.includes(job.status)) {
         if (isCancelled()) {

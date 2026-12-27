@@ -134,6 +134,18 @@ test('máy chủ dịch: văn bản, theo dõi tệp và báo lỗi', async (t) 
   assert.equal(createNuti({ storage: memoryStorage() }).documents, null)
 })
 
+test('nhận dạng chữ trong ảnh dùng máy chủ dịch', async (t) => {
+  let sent
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    sent = [url, JSON.parse(options.body)]
+    return Response.json({ text: 'Keep off the grass' })
+  })
+  const nuti = createNuti({ storage: memoryStorage(), translateUrl: 'http://dich.test' })
+  assert.equal(await nuti.recognizeText('abc'), 'Keep off the grass')
+  assert.deepEqual(sent, ['http://dich.test/ocr', { image: 'abc' }])
+  assert.equal(await createNuti({ storage: memoryStorage() }).recognizeText('abc'), null)
+})
+
 test('máy chủ dịch nhận token đăng nhập', async (t) => {
   let sent
   t.mock.method(globalThis, 'fetch', async (url, options = {}) => {

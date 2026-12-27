@@ -25,7 +25,7 @@ def fake_model(reply=None, status=200, finish='stop'):
         import json
         body = json.loads(request.content)
         calls.append(body)
-        text = body['messages'][1]['content'].split('Text:\n', 1)[1]
+        text = body['messages'][-1]['content'].split('Text:\n', 1)[-1]
         for source, target in WORDS.items():
             text = text.replace(source, target)
         content = reply(text) if reply else text
@@ -89,6 +89,27 @@ def test_text_errors(client, monkeypatch):
     assert client.post('/translate', json=body).status_code == 503
     monkeypatch.setattr(server, 'translator', fake_model(finish='length'))
     assert client.post('/translate', json=body).status_code == 502
+
+
+def word_model(answers):
+    def handler(request):
+        import json
+        messages = json.loads(request.content)['messages']
+        prompt = messages[-1]['content']
+        text = prompt if len(messages) == 1 else prompt.split('Text:\n')[-1]
+        return httpx.Response(200, json={'choices': [{'message': {'content': answers.get(text, text)}, 'finish_reason': 'stop'}]})
+    return Translator('http://model', httpx.MockTransport(handler))
+
+
+@pytest.mark.parametrize('word, answers, expected', [
+    ('Server', {'Word: server': 'máy chủ', 'máy chủ': 'Server'}, 'Máy chủ'),
+    ('Coffee', {'Coffee': 'Trà', 'Trà': 'Tea', 'Word: coffee': 'cà phê', 'cà phê': 'Coffee'}, 'Cà phê'),
+    ('Pizza', {'Word: pizza': 'mì Ý', 'mì Ý': 'Italian noodles', 'to pizza': 'để pizza'}, 'Pizza'),
+    ('sever', {'Word: sever': 'tách rời', 'tách rời': 'Separate', 'to sever': 'để sever',
+               'Is "separate" a correct synonym of "sever"? Answer yes or no.': 'Yes'}, 'tách rời'),
+])
+def test_single_word_is_checked_by_translating_back(word, answers, expected):
+    assert word_model(answers).text(f'{word}\n', 'en', 'vi') == f'{expected}\n'
 
 
 def word_file():

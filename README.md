@@ -73,5 +73,5 @@ Chạy máy chủ trong [server/](server/README.md) rồi đặt `VITE_TRANSLATE
 ## Giới hạn hiện tại
 
 - Endpoint `/api/functions/translate` mặc định dịch từ kho câu và từ điển trong MongoDB; có thể gắn thêm nhà cung cấp dịch máy trong `apps/api/src/app.js`.
-- Endpoint `/api/functions/ocr` mặc định trả về `null` để người dùng tự nhập lại chữ từ ảnh cho tới khi gắn dịch vụ OCR trong `apps/api/src/app.js`.
+- Nhận dạng chữ trong ảnh dùng `/ocr` của máy chủ dịch khi đã đặt địa chỉ máy chủ dịch. Chưa đặt thì dùng `/api/functions/ocr`, mặc định trả về `null` để người dùng tự nhập lại chữ từ ảnh.
 - Số liệu toàn hệ thống trong trang quản trị là số minh họa và có ghi chú.

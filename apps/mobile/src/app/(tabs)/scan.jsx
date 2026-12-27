@@ -1,9 +1,10 @@
-import { useNuti } from '@nuti/shared/react'
+import { wakingHint } from '@nuti/shared'
+import { useNuti, useSlow } from '@nuti/shared/react'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as ImagePicker from 'expo-image-picker'
 import { useIsFocused, useRouter } from 'expo-router'
 import { Camera, Flashlight, FlashlightOff, Image as ImageIcon, RotateCcw } from 'lucide-react-native'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Image, Linking, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, EmptyState, IconButton, Input, Row, Screen, Text } from '../../components/ui/index.js'
@@ -11,22 +12,47 @@ import { useAction } from '../../hooks/useAction.js'
 import { haptics } from '../../services/feedback.js'
 
 function Review({ photo, onRetake }) {
-  const { mode } = useNuti()
+  const { recognizeText } = useNuti()
   const router = useRouter()
-  const [text, setText] = useState(photo.text ?? '')
-  const hint = mode === 'demo' ? 'Bản dùng thử chưa tự nhận dạng chữ. Hãy gõ câu bạn thấy trong ảnh để dịch.' : photo.text ? 'Kiểm tra lại chữ nhận được trước khi dịch.' : 'Không tìm thấy chữ trong ảnh. Bạn có thể tự gõ.'
+  const { busy, run } = useAction()
+  const waking = useSlow(busy)
+  const active = useRef(true)
+  const [text, setText] = useState('')
+  // reading, found, empty (ảnh không có chữ), manual (chưa có dịch vụ nhận dạng), failed
+  const [status, setStatus] = useState('reading')
+
+  const read = async () => {
+    setStatus('reading')
+    const { ok, result } = await run(() => recognizeText(photo.base64))
+    if (!active.current) return
+    if (ok && result) setText(result)
+    setStatus(!ok ? 'failed' : result ? 'found' : result === null ? 'manual' : 'empty')
+  }
+  useEffect(() => {
+    active.current = true
+    read()
+    return () => { active.current = false }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const hint = {
+    reading: waking ? wakingHint : 'Đang đọc chữ trong ảnh...',
+    found: 'Kiểm tra lại chữ nhận được trước khi dịch.',
+    empty: 'Không tìm thấy chữ trong ảnh. Bạn có thể tự gõ hoặc chụp lại gần hơn.',
+    manual: 'Chưa có dịch vụ nhận dạng chữ. Hãy gõ câu bạn thấy trong ảnh để dịch.',
+    failed: 'Chưa đọc được chữ trong ảnh. Bạn có thể thử lại hoặc tự gõ.',
+  }[status]
   return (
     <Screen tab title="Văn bản trong ảnh" action={<IconButton icon={RotateCcw} label="Chụp lại" onPress={onRetake} />}>
       <Image source={{ uri: photo.uri }} accessibilityLabel="Ảnh vừa chọn" resizeMode="contain" style={{ width: '100%', height: 240, borderRadius: 16, backgroundColor: '#0F172A' }} />
-      <Text>{hint}</Text>
-      <Input multiline value={text} onChangeText={setText} accessibilityLabel="Văn bản cần dịch" placeholder="Văn bản tiếng Anh" />
-      <Button title="Dịch văn bản" disabled={!text.trim()} onPress={() => router.push({ pathname: '/translate', params: { text: text.trim() } })} />
+      <Text accessibilityLiveRegion="polite">{hint}</Text>
+      {status === 'failed' && <Button variant="secondary" icon={RotateCcw} title="Đọc lại ảnh" onPress={read} />}
+      <Input multiline editable={!busy} value={text} onChangeText={setText} accessibilityLabel="Văn bản cần dịch" placeholder="Văn bản tiếng Anh" />
+      <Button title="Dịch văn bản" loading={busy} disabled={!text.trim()} onPress={() => router.push({ pathname: '/translate', params: { text: text.trim() } })} />
     </Screen>
   )
 }
 
 export default function ScanScreen() {
-  const { recognizeText } = useNuti()
   const [permission, requestPermission] = useCameraPermissions()
   const { busy, run } = useAction()
   const insets = useSafeAreaInsets()
@@ -36,11 +62,11 @@ export default function ScanScreen() {
   const [torch, setTorch] = useState(false)
   const [photo, setPhoto] = useState(null)
 
-  const read = async (image) => { if (image) setPhoto({ uri: image.uri, text: await recognizeText(image.base64) }) }
-  const capture = () => { haptics.tap(); return run(async () => read(await camera.current.takePictureAsync({ base64: true, quality: 0.6 }))) }
+  const show = (image) => { if (image) setPhoto({ uri: image.uri, base64: image.base64 }) }
+  const capture = () => { haptics.tap(); return run(async () => show(await camera.current.takePictureAsync({ base64: true, quality: 0.6 }))) }
   const choose = () => run(async () => {
     const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], base64: true, quality: 0.6 })
-    if (!picked.canceled) await read(picked.assets[0])
+    if (!picked.canceled) show(picked.assets[0])
   })
   const retake = () => { setPhoto(null); setReady(false) }
 

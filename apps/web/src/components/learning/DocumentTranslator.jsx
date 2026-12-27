@@ -1,5 +1,5 @@
-import { documentTypes } from '@nuti/shared'
-import { useNuti } from '@nuti/shared/react'
+import { documentTypes, wakingHint } from '@nuti/shared'
+import { useNuti, useSlow } from '@nuti/shared/react'
 import { ArrowLeftRight, CircleCheck, Download, FileText, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAction } from '../../hooks/useAction.js'
@@ -12,11 +12,12 @@ const accept = Object.keys(documentTypes).join(',')
 export function DocumentTranslator() {
   const { documents } = useNuti()
   const { busy, run } = useAction()
+  const [job, setJob] = useState(null)
+  const waking = useSlow(Boolean(job) && job.status === 'queued' && !job.id)
   const picker = useRef(null)
   const turn = useRef(0)
   const [from, setFrom] = useState('en')
   const [file, setFile] = useState(null)
-  const [job, setJob] = useState(null)
   const [dragging, setDragging] = useState(false)
   const to = from === 'en' ? 'vi' : 'en'
   useEffect(() => () => { turn.current = -1 }, [])
@@ -73,7 +74,7 @@ export function DocumentTranslator() {
               <div className="min-w-0 flex-1 basis-48">
                 <p className="truncate font-semibold text-ink">{done ? job.name : file.name}</p>
                 <p aria-live="polite" className="text-sm text-muted">
-                  {done ? 'Đã dịch xong' : !job ? `${(file.size / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB` : job.total ? `Đã dịch ${job.done}/${job.total} đoạn` : 'Đang chuẩn bị tệp'}
+                  {done ? 'Đã dịch xong' : !job ? `${(file.size / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB` : job.total ? `Đã dịch ${job.done}/${job.total} đoạn` : waking ? wakingHint : 'Đang chuẩn bị tệp'}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

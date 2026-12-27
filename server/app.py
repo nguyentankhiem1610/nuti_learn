@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from engine import BadTranslation, Cancelled, ModelUnavailable, Translator
+from ocr import BadImage, OcrUnavailable, read_text
 from pdf import translate_pdf
 from word import Unreadable, translate_docx
 
@@ -129,6 +130,20 @@ def translate_text(body: TextRequest, _: str = Depends(current_user)):
         raise HTTPException(503, BUSY) from error
     except BadTranslation as error:
         raise HTTPException(502, 'Mô hình chưa dịch được đoạn này. Hãy thử chia nhỏ văn bản.') from error
+
+
+class ImageRequest(BaseModel):
+    image: str = Field(min_length=1)
+
+
+@app.post('/ocr')
+def recognize_text(body: ImageRequest, _: str = Depends(current_user)):
+    try:
+        return {'text': read_text(body.image)}
+    except BadImage as error:
+        raise HTTPException(422, str(error)) from error
+    except OcrUnavailable as error:
+        raise HTTPException(503, 'Máy chủ chưa cài phần nhận dạng chữ trong ảnh.') from error
 
 
 def convert_doc(path):

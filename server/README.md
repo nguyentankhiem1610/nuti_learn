@@ -58,7 +58,7 @@ Lời nhắc trong `engine.py` phải trùng từng chữ với mẫu train tron
 
 ## Chạy trên Modal, không cần bật máy
 
-`modal_app.py` chạy cả mô hình lẫn máy chủ dịch trên [Modal](https://modal.com/pricing). Máy tự bật khi có người dịch và tự tắt sau 2 phút không ai dùng. Modal yêu cầu có thẻ thanh toán; gói Starter tặng 30 USD mỗi tháng, đủ khoảng 48 giờ máy bật. Đặt Workspace budget không quá 30 USD ở [Usage & Billing](https://modal.com/settings/usage) trước khi triển khai.
+`modal_app.py` chạy cả mô hình lẫn máy chủ dịch trên [Modal](https://modal.com/pricing). Máy tự bật khi có người dịch và tự tắt sau 2 phút không ai dùng. Modal yêu cầu có thẻ thanh toán; gói Starter tặng 30 USD mỗi tháng, đủ khoảng 36 giờ máy bật (GPU L4). Đặt Workspace budget không quá 30 USD ở [Usage & Billing](https://modal.com/settings/usage) trước khi triển khai.
 
 ```
 cd /d D:\nuti
@@ -109,7 +109,8 @@ Máy chủ dịch chỉ nhận người đã đăng nhập Nuti. Nó hỏi `NUTI
 
 - **Word:** giữ bảng, ảnh, danh sách, liên kết và chữ đậm, nghiêng trong câu. Nếu mô hình làm mất dấu định dạng thì cả đoạn dùng một kiểu chữ. Tệp `.doc` cần cài [LibreOffice](https://www.libreoffice.org/) và trả về `.docx`.
 - **PDF:** giữ ảnh, bảng kẻ và cột; phông chữ đổi sang Noto, mỗi đoạn chỉ có một kiểu chữ, chữ có thể nhỏ lại để vừa chỗ. Bố cục phức tạp có thể lệch.
-- **Bản scan và chữ trong ảnh** chưa dịch được.
+- **Chữ trong ảnh:** màn hình Quét chữ của ứng dụng Android đọc được chữ tiếng Anh. Chữ tiếng Việt có dấu chưa đọc đúng. Cần Python từ 3.10 đến 3.12.
+- **PDF là bản scan** chưa dịch được.
 - Tệp được dịch lần lượt, giữ trong thư mục tạm khoảng một giờ và mất khi tắt máy chủ.
 
 ## Kiểm tra

@@ -1,5 +1,5 @@
-import { documentTypes } from '@nuti/shared'
-import { useNuti } from '@nuti/shared/react'
+import { documentTypes, wakingHint } from '@nuti/shared'
+import { useNuti, useSlow } from '@nuti/shared/react'
 import * as DocumentPicker from 'expo-document-picker'
 import { Directory, File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
@@ -14,9 +14,10 @@ const extensionOf = (name) => name.slice(name.lastIndexOf('.')).toLowerCase()
 export function DocumentTranslator({ from, to }) {
   const { documents } = useNuti()
   const { busy, run } = useAction()
+  const [job, setJob] = useState(null)
+  const waking = useSlow(Boolean(job) && job.status === 'queued' && !job.id)
   const turn = useRef(0)
   const [file, setFile] = useState(null)
-  const [job, setJob] = useState(null)
   useEffect(() => () => { turn.current = -1 }, [])
   // Đổi chiều dịch thì bản dịch cũ không còn đúng chiều đang chọn.
   useEffect(() => { turn.current += 1; setJob(null) }, [from])
@@ -52,7 +53,7 @@ export function DocumentTranslator({ from, to }) {
 
   const done = job?.status === 'done'
   const running = job && !done
-  const status = done ? 'Đã dịch xong' : !job ? 'Sẵn sàng dịch' : job.total ? `Đã dịch ${job.done}/${job.total} đoạn` : 'Đang chuẩn bị tệp'
+  const status = done ? 'Đã dịch xong' : !job ? 'Sẵn sàng dịch' : job.total ? `Đã dịch ${job.done}/${job.total} đoạn` : waking ? wakingHint : 'Đang chuẩn bị tệp'
 
   return (
     <Card style={{ gap: 16 }}>

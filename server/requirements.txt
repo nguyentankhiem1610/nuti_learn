@@ -6,3 +6,6 @@ lxml>=5
 pypdf>=5
 pypdfium2>=5.7,<6
 reportlab>=4
+pillow>=10
+# Thư viện này chưa hỗ trợ Python 3.13; khi đó các phần khác vẫn chạy.
+rapidocr-onnxruntime==1.4.4; python_version < "3.13"

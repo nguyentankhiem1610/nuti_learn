@@ -1,5 +1,5 @@
-import { findKnownWords, relativeDay, translationSamples } from '@nuti/shared'
-import { combine, useCollection, useNuti, usePublished } from '@nuti/shared/react'
+import { findKnownWords, relativeDay, translationSamples, wakingHint } from '@nuti/shared'
+import { combine, useCollection, useNuti, usePublished, useSlow } from '@nuti/shared/react'
 import { ArrowLeftRight, Bookmark, BookmarkCheck, Check, Copy, Info, Trash2, Volume2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -34,6 +34,7 @@ function TextTranslator() {
   const [from, setFrom] = useState('en')
   const [text, setText] = useState('')
   const [output, setOutput] = useState(null)
+  const waking = useSlow(busy && !output)
   const [filter, setFilter] = useState('all')
   const latest = useRef(0)
   const to = from === 'en' ? 'vi' : 'en'
@@ -104,7 +105,7 @@ function TextTranslator() {
           </div>
           <div className="flex min-h-64 flex-col bg-canvas">
             <div aria-live="polite" className="flex-1 p-5 text-lg leading-relaxed">
-              {busy && !output ? <div className="space-y-3"><Skeleton className="h-5 w-11/12" /><Skeleton className="h-5 w-3/4" /></div>
+              {busy && !output ? <div className="space-y-3"><Skeleton className="h-5 w-11/12" /><Skeleton className="h-5 w-3/4" />{waking && <p className="text-[15px] text-muted">{wakingHint}</p>}</div>
                 : output && output.quality !== 'none' ? <p lang={to} className="whitespace-pre-wrap font-medium text-ink">{output.result}</p>
                   : !output && <p className="text-muted">Bản dịch sẽ hiện ở đây</p>}
               {output?.missing.length > 0 && (

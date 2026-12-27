@@ -1,5 +1,5 @@
-import { translationSamples } from '@nuti/shared'
-import { useCollection, useNuti } from '@nuti/shared/react'
+import { translationSamples, wakingHint } from '@nuti/shared'
+import { useCollection, useNuti, useSlow } from '@nuti/shared/react'
 import * as Clipboard from 'expo-clipboard'
 import { useLocalSearchParams } from 'expo-router'
 import { ArrowLeftRight, Bookmark, BookmarkCheck, Copy, Trash2, Volume2, X } from 'lucide-react-native'
@@ -23,6 +23,7 @@ export default function TranslateScreen() {
   const [from, setFrom] = useState('en')
   const [text, setText] = useState(initial)
   const [output, setOutput] = useState(null)
+  const waking = useSlow(busy && !output)
   const latest = useRef(0)
   const to = from === 'en' ? 'vi' : 'en'
 
@@ -56,6 +57,7 @@ export default function TranslateScreen() {
       <View style={{ gap: 10 }}>
         <Input multiline value={text} onChangeText={edit} maxLength={5000} accessibilityLabel="Văn bản cần dịch" placeholder="Nhập hoặc dán văn bản" style={{ minHeight: 130 }} />
         <Row gap={4}><IconButton icon={Volume2} label="Nghe văn bản gốc" disabled={!text.trim()} onPress={() => speak(text, locales[from])} /><IconButton icon={X} label="Xóa văn bản" disabled={!text} onPress={() => edit('')} /><View style={{ flex: 1 }} /><Button small title="Dịch" loading={busy && !output} disabled={!text.trim()} onPress={() => submit(text, from)} style={{ minWidth: 110 }} /></Row>
+        {waking && <Text size="sm" color="muted" accessibilityLiveRegion="polite">{wakingHint}</Text>}
       </View>
       {hasResult && (
         <View style={{ backgroundColor: '#1D4ED8', borderRadius: 16, padding: 18, gap: 14 }}><Text selectable size="lg" weight="medium" color="#FFFFFF">{output.result}</Text>

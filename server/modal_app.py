@@ -28,8 +28,10 @@ image = (
     .env({'NUTI_PARALLEL': str(PARALLEL)})
 )
 if modal.is_local():
+    # Thư viện nhận dạng chữ dùng OpenCV, cần hai gói hệ thống này.
+    image = image.apt_install('libgl1', 'libglib2.0-0')
     image = image.pip_install_from_requirements(str(HERE / 'requirements.txt'))
-    for name in ('app.py', 'engine.py', 'pdf.py', 'word.py'):
+    for name in ('app.py', 'engine.py', 'ocr.py', 'pdf.py', 'word.py'):
         image = image.add_local_file(HERE / name, f'/root/server/{name}')
     image = image.add_local_dir(HERE / 'fonts', '/root/server/fonts')
 
@@ -41,7 +43,7 @@ def start_model(model=MODEL, llama=LLAMA, port=8080, wait=240):
     if not os.path.exists(model):
         raise RuntimeError(f'Chưa có mô hình {model}. Hãy tải lên bằng lệnh modal volume put trong README.md.')
     process = subprocess.Popen([llama, '-m', str(model), '--jinja', '-ngl', '99', '-c', str(8192 * PARALLEL), '-np', str(PARALLEL),
-                                '--host', '127.0.0.1', '--port', str(port)])
+                                '-t', '4', '--host', '127.0.0.1', '--port', str(port)])
     deadline = time.time() + wait
     while time.time() < deadline:
         if process.poll() is not None:
@@ -57,8 +59,9 @@ def start_model(model=MODEL, llama=LLAMA, port=8080, wait=240):
 
 @app.cls(
     image=image,
-    gpu='T4',
-    cpu=1,
+    # Bản llama.cpp này có sẵn mã cho L4. Với T4, nó phải biên dịch lại mỗi lần bật máy, mất khoảng 2 phút.
+    gpu='L4',
+    cpu=(1, 4),
     memory=4096,
     volumes={'/models': modal.Volume.from_name('nuti-models', create_if_missing=True)},
     # Tệp đang dịch chỉ nằm trên một máy, nên không được chạy hai máy. Đây cũng là mức trần chi phí.

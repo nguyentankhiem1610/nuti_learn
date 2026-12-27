@@ -1,4 +1,4 @@
-import { createContext, createElement, useContext, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { createContext, createElement, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { defaultSettings } from '../data/user.js'
 import { computeStats } from '../logic/stats.js'
 
@@ -65,4 +65,15 @@ export function useStats() {
     [activities.items, vocabulary.items, settings],
   )
   return { ...combine(activities, vocabulary, settingsQuery), stats }
+}
+
+/** true khi một việc đã chạy quá `delay`, để báo người dùng rằng máy chủ đang khởi động. */
+export function useSlow(active, delay = 4000) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!active) return undefined
+    const timer = setTimeout(() => setSlow(true), delay)
+    return () => { clearTimeout(timer); setSlow(false) }
+  }, [active, delay])
+  return active && slow
 }

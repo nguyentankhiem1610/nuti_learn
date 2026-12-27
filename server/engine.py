@@ -21,6 +21,9 @@ NAMES = {'en': 'English', 'vi': 'Vietnamese'}
 
 SENTENCE_END = re.compile(r'(?<=[.!?…])["”’)]*\s+')
 TAG = re.compile(r'</?\d+>')
+WORD = re.compile(r"[A-Za-z]+(?:['’-][A-Za-z]+)*")
+DICTIONARY = ('You are an English-Vietnamese dictionary. Output only the most common Vietnamese meaning of the word. '
+              'Always translate; never repeat the English word.')
 SKIP = re.compile(r'(https?://|www\.)\S+|\S+@\S+\.\S+')
 
 
@@ -45,6 +48,17 @@ def build_messages(text, source, target, context=''):
     before = f'Context (do not translate):\n{context}\n\n' if context else ''
     user = f'Translate from {NAMES[source]} to {NAMES[target]}.\n\n{before}Text:\n{text}'
     return [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': user}]
+
+
+def bare(text):
+    """Bỏ mạo từ, giới từ và dấu câu để so hai cách viết của cùng một từ."""
+    return re.sub(r'^(?:(?:to|for|the|an?)\s+)+', '', text.casefold().strip(' .!?"')).replace('-', '')
+
+
+def matches(word, back):
+    """Bản dịch ngược có quay về đúng từ ban đầu không, ví dụ "To the radio station" với "radio"."""
+    word, back = bare(word), bare(back)
+    return back in (word, f'{word}s', word.removesuffix('s')) or back.startswith(f'{word} ')
 
 
 def context_from(previous):
@@ -92,15 +106,15 @@ class Translator:
         except httpx.HTTPError:
             return False
 
-    def _ask(self, text, source, target, context):
-        key = (text, source, target, context)
+    def _ask(self, text, source, target, context, messages=None):
+        key = (text, source, target, context, bool(messages))
         with self.lock:
             if key in self.cache:
                 self.cache.move_to_end(key)
                 return self.cache[key]
         try:
             response = self.client.post('/v1/chat/completions', json={
-                'messages': build_messages(text, source, target, context),
+                'messages': messages or build_messages(text, source, target, context),
                 'temperature': 0,
                 'max_tokens': 128 + len(text) * 2,
                 'chat_template_kwargs': {'enable_thinking': False},
@@ -155,8 +169,62 @@ class Translator:
                 future.cancel()
             raise
 
+    def word(self, word):
+        """Dịch một từ tiếng Anh đứng riêng.
+
+        Mô hình học từ câu nên hay giữ nguyên hoặc dịch lệch từ đứng riêng. Hàm này thử vài cách hỏi
+        và chỉ nhận cách mà khi dịch ngược lại ra đúng từ ban đầu.
+        """
+        def direct():
+            return self._ask(word, 'en', 'vi', '')
+
+        def dictionary():
+            messages = [{'role': 'system', 'content': DICTIONARY}, {'role': 'user', 'content': f'Word: {word.lower()}'}]
+            return self._ask(word.lower(), 'en', 'vi', '', messages).split(',')[0].strip()
+
+        def as_verb():
+            return re.sub(r'^(để|đến|tới)\s+', '', self._ask(f'to {word.lower()}', 'en', 'vi', ''), flags=re.IGNORECASE)
+
+        def same_meaning(back):
+            messages = [{'role': 'user', 'content': f'Is "{bare(back)}" a correct synonym of "{word.lower()}"? Answer yes or no.'}]
+            return self._ask(f'{word.lower()} = {back}', 'en', 'vi', '', messages).casefold().startswith('yes')
+
+        def keeps(result):
+            return re.search(rf'(?<!\w){re.escape(word)}(?!\w)', result, re.IGNORECASE)
+
+        def choose():
+            found = []
+            for attempt in (direct, dictionary, as_verb):
+                try:
+                    result = attempt()
+                    if keeps(result):
+                        continue
+                    back = self._ask(result, 'vi', 'en', '')
+                except BadTranslation:
+                    continue
+                if matches(word, back):
+                    return result
+                if len(result.split()) <= 5:
+                    found.append((result, back))
+            # Không cách nào ra đúng từ ban đầu thì nhận nghĩa gần. Tên riêng và từ mượn giữ nguyên.
+            for result, back in found:
+                try:
+                    if same_meaning(back):
+                        return result
+                except BadTranslation:
+                    continue
+            if keeps(self._ask(word, 'en', 'vi', '')) or not found:
+                return word
+            return found[0][0]
+
+        result = re.sub(r'^một\s+(?=\S)', '', choose(), flags=re.IGNORECASE)
+        return result[:1].upper() + result[1:] if word[0].isupper() else result
+
     def text(self, text, source, target):
         """Dịch văn bản tự do, giữ nguyên cách xuống dòng."""
+        core = text.strip()
+        if source == 'en' and WORD.fullmatch(core):
+            return text.replace(core, self.word(core))
         lines = re.split(r'(\r?\n)', text)
         results = self.many(lines[::2], source, target)
         if any(result is None for result in results):

@@ -83,8 +83,11 @@ export function createNuti({
     translate,
     /** Dịch tệp PDF, Word và văn bản thuần. Là null khi chưa cấu hình máy chủ dịch. */
     documents: server && { translate: server.document, download: server.download },
-    /** Nhận dạng chữ trong ảnh qua endpoint /api/functions/ocr; chế độ demo trả về null. */
-    recognizeText: async (imageBase64) => (api ? (await invoke('ocr', { image: imageBase64 })).text : null),
+    /** Nhận dạng chữ trong ảnh bằng máy chủ dịch. Chưa cấu hình máy chủ đó thì hỏi API; chế độ demo trả về null. */
+    recognizeText: async (imageBase64) => {
+      if (server) return server.readImage(imageBase64)
+      return api ? (await invoke('ocr', { image: imageBase64 })).text : null
+    },
     async clearLearningData() {
       for (const name of Object.keys(collections)) {
         if (isUserCollection(name) && name !== 'settings') await collections[name].clear()
