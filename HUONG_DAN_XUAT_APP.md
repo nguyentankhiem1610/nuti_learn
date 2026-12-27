@@ -1,5 +1,7 @@
 # Xuất Nuti thành ứng dụng
 
+Để phát hành cho người khác và cho app tự báo cập nhật, dùng [HUONG_DAN_PHAT_HANH.md](HUONG_DAN_PHAT_HANH.md). Trang này dành cho việc tự dựng một bản trên máy hoặc trên Expo.
+
 Các lệnh dưới đây chạy trong PowerShell. Mọi bản cài đều dùng chung dữ liệu với https://nutilearn.vercel.app và cần có mạng. Khi mất mạng, sau ít nhất một lần đăng nhập, vẫn tra và dịch được các từ có trong từ điển.
 
 | Thiết bị | Cách làm | Chi phí |
@@ -20,7 +22,7 @@ Tệp cài nằm ở `D:\nuti\desktop\dist\Nuti-Setup-1.0.0.exe`. Bấm đúp đ
 
 - Tệp chưa mua chữ ký số nên Windows có thể hiện "Windows protected your PC". Bấm **More info**, rồi **Run anyway**.
 - Bản .exe mở trang web đã deploy. Sửa web rồi deploy là bản .exe tự có giao diện mới, không cần dựng lại.
-- Chỉ dựng lại khi sửa thứ gì trong thư mục `desktop`. Khi đó hãy tăng `version` trong `desktop\package.json`.
+- Chỉ dựng lại khi sửa thứ gì trong thư mục `desktop`. Cách nhanh nhất là tạo tag phát hành mới.
 - Nếu đổi địa chỉ web, sửa `APP_URL` trong `desktop\main.js` và liên kết trong `desktop\offline.html`, rồi dựng lại.
 
 ## 2. Android: tệp .apk
@@ -43,7 +45,7 @@ Tệp cài nằm ở `D:\nuti\desktop\dist\Nuti-Setup-1.0.0.exe`. Bấm đúp đ
 4. Chờ xong, lệnh in ra liên kết và mã QR. Mở bằng điện thoại, tải tệp `.apk` rồi cài.
 
 - Samsung có thể chặn cài ngoài cửa hàng. Vào **Cài đặt > Bảo mật và quyền riêng tư > Trình chặn tự động** để tắt tạm, cài xong bật lại.
-- Bản Android không tự cập nhật. Sửa mã mobile xong thì chạy lại lệnh ở bước 3 và cài đè.
+- Bản dựng bằng Expo ký bằng khóa khác với bản trên GitHub Releases, nên hai bản không cài đè lên nhau được. Chỉ dùng một nguồn, nên chọn GitHub Releases.
 - Sau lần đầu, `apps/mobile/app.json` có thêm mã dự án Expo (`projectId`). Hãy commit thay đổi đó.
 - Địa chỉ API và máy dịch của bản cài nằm trong `apps/mobile/eas.json`, không lấy từ `.env`. Đổi địa chỉ thì sửa ở đó.
 

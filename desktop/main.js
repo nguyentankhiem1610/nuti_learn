@@ -3,6 +3,7 @@
 // và mỗi lần deploy web thì bản .exe tự có giao diện mới.
 const { app, BrowserWindow, Menu, shell } = require('electron')
 const path = require('node:path')
+const { checkForUpdate } = require('./update.js')
 
 const APP_URL = 'https://nutilearn.vercel.app'
 const OFFLINE_PAGE = path.join(__dirname, 'offline.html')
@@ -64,5 +65,7 @@ if (!app.requestSingleInstanceLock()) {
       { label: 'Xem', submenu: [{ role: 'reload', label: 'Tải lại' }, { type: 'separator' }, { role: 'zoomIn', label: 'Phóng to' }, { role: 'zoomOut', label: 'Thu nhỏ' }, { role: 'resetZoom', label: 'Cỡ gốc' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Toàn màn hình' }] },
     ]))
     createWindow()
+    // Mất mạng hoặc chưa có bản phát hành nào thì vẫn dùng bản đang có.
+    if (app.isPackaged) checkForUpdate(win).catch((error) => console.warn('Không kiểm tra được bản mới:', error.message))
   })
 }

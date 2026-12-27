@@ -18,10 +18,16 @@
     "appId": "vn.nuti.desktop",
     "productName": "Nuti",
     "electronLanguages": ["vi", "en-US"],
-    "files": ["main.js", "offline.html"],
+    "files": ["main.js", "update.js", "update-key.pub.pem", "offline.html"],
     "win": {
       "target": "nsis",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "verifyUpdateCodeSignature": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "nguyentankhiem1610",
+      "repo": "nuti_learn"
     },
     "nsis": {
       "artifactName": "Nuti-Setup-${version}.exe",
@@ -29,5 +35,8 @@
       "perMachine": false,
       "createDesktopShortcut": "always"
     }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

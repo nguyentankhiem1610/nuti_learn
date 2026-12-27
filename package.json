@@ -22,6 +22,7 @@
     "dictionary:offline": "npm run dictionary:offline -w @nuti/api",
     "make-admin": "npm run make-admin -w @nuti/api --",
     "test": "npm test -w @nuti/shared && npm test -w @nuti/api",
+    "release:keys": "node scripts/create-release-keys.mjs",
     "lint": "oxlint apps packages"
   },
   "overrides": {
