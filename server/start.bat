@@ -3,7 +3,7 @@ rem Chay mo hinh dich va may chu Nuti. Dat tep GGUF vao server\models truoc khi 
 setlocal
 cd /d "%~dp0"
 rem Vite tu chuyen sang cong 5174 khi 5173 dang ban, nen cho phep ca hai.
-if not defined NUTI_ORIGINS set "NUTI_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
+if not defined NUTI_ORIGINS set "NUTI_ORIGINS=https://nutilearn.vercel.app,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
 
 rem Driver NVIDIA tren may nay chua dang ky Vulkan, nen chi thang toi tep cua no de mo hinh chay bang card roi.
 if not defined VK_DRIVER_FILES for /d %%D in ("%SystemRoot%\System32\DriverStore\FileRepository\nv*") do if exist "%%D\nv-vk64.json" set "VK_DRIVER_FILES=%%D\nv-vk64.json"

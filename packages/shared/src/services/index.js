@@ -53,8 +53,8 @@ export function createNuti({
 
   const invoke = (name, body) => api.request(`/api/functions/${name}`, { method: 'POST', body })
 
-  // Máy chủ dịch chạy riêng, không cần và không nhận token đăng nhập MongoDB.
-  const server = translateUrl?.trim() ? createTranslateServer({ url: translateUrl.trim(), getToken: () => null }) : null
+  // Máy chủ dịch chạy riêng, nhận token đăng nhập để hỏi API xem người dùng có hợp lệ không.
+  const server = translateUrl?.trim() ? createTranslateServer({ url: translateUrl.trim(), getToken: () => api?.getToken() ?? null }) : null
 
   const translate = async ({ text, from, to }) => {
     let output

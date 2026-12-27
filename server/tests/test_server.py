@@ -39,6 +39,7 @@ def fake_model(reply=None, status=200, finish='stop'):
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(server, 'translator', fake_model())
+    monkeypatch.setattr(server, 'API_URL', 'off')
     server.jobs.clear()
     return TestClient(server.app)
 
@@ -161,14 +162,29 @@ def test_model_down_stops_the_job(client, monkeypatch):
     assert 'chưa chạy' in send(client, 'a.txt', b'Hello')['error']
 
 
-def test_supabase_login_and_ownership(client, monkeypatch):
-    monkeypatch.setattr(server, 'SUPABASE_URL', 'https://supabase.test')
+def test_oversized_body_is_stopped(client, monkeypatch):
+    monkeypatch.setattr(server, 'MAX_BODY', 1000)
+    assert 'quá lớn' in send(client, 'a.txt', b'x' * 5000)['detail']
+
+
+def test_vercel_origin_is_allowed(client):
+    headers = {'Origin': 'https://nutilearn.vercel.app', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization,content-type'}
+    response = client.options('/translate', headers=headers)
+    assert (response.status_code, response.headers['access-control-allow-origin']) == (200, headers['Origin'])
+
+
+def test_nuti_login_and_ownership(client, monkeypatch):
+    monkeypatch.setattr(server, 'API_URL', 'https://nuti.test')
     server.sessions.clear()
 
     def user(url, headers, timeout):
-        token = headers['Authorization']
-        return httpx.Response(200, json={'id': token}) if token.startswith('Bearer') else httpx.Response(401)
+        assert url == 'https://nuti.test/api/auth/me'
+        token = headers['Authorization'].removeprefix('Bearer ')
+        status = {'bad': 401, 'suspended': 403, 'broken': 500}.get(token, 200)
+        return httpx.Response(status, json={'user': {'id': token}}, request=httpx.Request('GET', url))
     monkeypatch.setattr(server.httpx, 'get', user)
+    for token, status in (('bad', 401), ('suspended', 401), ('broken', 503)):
+        assert client.post('/translate', json={'text': 'Hello', 'from': 'en', 'to': 'vi'}, headers={'Authorization': f'Bearer {token}'}).status_code == status
     body = {'text': 'Hello', 'from': 'en', 'to': 'vi'}
     assert client.post('/translate', json=body).status_code == 401
     lan, minh = {'Authorization': 'Bearer lan'}, {'Authorization': 'Bearer minh'}

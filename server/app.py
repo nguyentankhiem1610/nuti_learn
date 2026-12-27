@@ -26,9 +26,10 @@ MAX_MB = int(os.environ.get('NUTI_MAX_MB', '20'))
 MAX_PAGES = int(os.environ.get('NUTI_MAX_PAGES', '100'))
 MAX_ACTIVE = 3
 KEEP_SECONDS = 3600
-ORIGINS = [item.strip() for item in os.environ.get('NUTI_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',') if item.strip()]
-SUPABASE_URL = os.environ.get('SUPABASE_URL', '').rstrip('/')
-SUPABASE_KEY = os.environ.get('SUPABASE_PUBLISHABLE_KEY', '')
+ORIGINS = [item.strip() for item in os.environ.get('NUTI_ORIGINS', 'https://nutilearn.vercel.app,http://localhost:5173,http://127.0.0.1:5173').split(',') if item.strip()]
+# API của Nuti, dùng để kiểm tra đăng nhập. Đặt NUTI_API_URL=off để bỏ kiểm tra khi thử một mình trên máy.
+API_URL = os.environ.get('NUTI_API_URL', 'https://nutilearn.vercel.app').strip().rstrip('/')
+MAX_BODY = (MAX_MB + 1) * 1024 * 1024
 
 TYPES = {
     '.pdf': 'application/pdf',
@@ -54,26 +55,51 @@ async def lifespan(_):
     shutil.rmtree(folder, ignore_errors=True)
 
 
+class BodyLimit:
+    """Dừng nhận khi nội dung gửi lên quá lớn, vì tệp được đọc trước khi kiểm tra đăng nhập."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        received = 0
+
+        async def limited():
+            nonlocal received
+            message = await receive()
+            received += len(message.get('body', b''))
+            if received > MAX_BODY:
+                raise HTTPException(413, f'Tệp quá lớn. Kích thước tối đa là {MAX_MB} MB.')
+            return message
+
+        await self.app(scope, limited if scope['type'] == 'http' else receive, send)
+
+
 app = FastAPI(title='Nuti dịch', lifespan=lifespan)
+app.add_middleware(BodyLimit)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=['*'], allow_headers=['*'])
 
 
 def current_user(authorization: str = Header('')):
-    """Có cấu hình Supabase thì chỉ nhận người đã đăng nhập. Không có thì mở, chỉ dùng trong máy hoặc mạng nhà."""
-    if not SUPABASE_URL:
+    """Chỉ nhận người đã đăng nhập Nuti: hỏi API của Nuti xem token còn dùng được không."""
+    if API_URL == 'off':
         return 'local'
+    if not authorization.startswith('Bearer '):
+        raise HTTPException(401, 'Hãy đăng nhập để dùng dịch thuật.')
     known = sessions.get(authorization)
     if known and known[1] > time.time():
         return known[0]
     try:
-        response = httpx.get(f'{SUPABASE_URL}/auth/v1/user', headers={'apikey': SUPABASE_KEY, 'Authorization': authorization}, timeout=10)
+        response = httpx.get(f'{API_URL}/api/auth/me', headers={'Authorization': authorization}, timeout=15)
     except httpx.HTTPError as error:
         raise HTTPException(503, 'Chưa kiểm tra được tài khoản. Hãy thử lại.') from error
-    if response.status_code != 200:
+    if response.status_code in (401, 403):
         raise HTTPException(401, 'Hãy đăng nhập lại để dùng dịch thuật.')
+    try:
+        user = response.raise_for_status().json()['user']['id']
+    except (httpx.HTTPStatusError, ValueError, KeyError, TypeError) as error:
+        raise HTTPException(503, 'Chưa kiểm tra được tài khoản. Hãy thử lại.') from error
     if len(sessions) > 1000:
         sessions.clear()
-    user = response.json()['id']
     sessions[authorization] = (user, time.time() + 300)
     return user
 

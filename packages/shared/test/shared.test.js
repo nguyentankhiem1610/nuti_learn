@@ -133,3 +133,17 @@ test('máy chủ dịch: văn bản, theo dõi tệp và báo lỗi', async (t) 
   await assert.rejects(nuti.documents.translate(input), /bản scan/)
   assert.equal(createNuti({ storage: memoryStorage() }).documents, null)
 })
+
+test('máy chủ dịch nhận token đăng nhập', async (t) => {
+  let sent
+  t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
+    sent = options.headers
+    return Response.json({ text: 'Xin chào' })
+  })
+  const fetchImpl = async () => Response.json({ token: 'abc', user: { id: 'u1' } })
+  const nuti = createNuti({ storage: memoryStorage(), apiUrl: 'http://api.test', translateUrl: 'http://dich.test', fetchImpl })
+  await nuti.auth.signIn({ email: 'a@b.co', password: 'x' })
+  await nuti.translate({ text: 'Hello', from: 'en', to: 'vi' })
+  assert.equal(sent.Authorization, 'Bearer abc')
+  assert.equal((await nuti.documents.download('a')).headers.Authorization, 'Bearer abc')
+})

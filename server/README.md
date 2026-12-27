@@ -56,15 +56,51 @@ Khi điểm của mẫu có Context đạt, đặt `NUTI_CONTEXT=1` để gửi 
 
 Lời nhắc trong `engine.py` phải trùng từng chữ với mẫu train trong `training/`.
 
-## Đưa lên mạng
+## Chạy trên Modal, không cần bật máy
 
-Trước khi mở cho người khác dùng, đặt `SUPABASE_URL` và `SUPABASE_PUBLISHABLE_KEY` để chỉ người đã đăng nhập mới dịch được, và đặt sau một địa chỉ HTTPS. Không có hai biến này thì ai vào được địa chỉ đều dùng được. Không mở cổng 8080 ra ngoài.
+`modal_app.py` chạy cả mô hình lẫn máy chủ dịch trên [Modal](https://modal.com/pricing). Máy tự bật khi có người dịch và tự tắt sau 2 phút không ai dùng. Modal yêu cầu có thẻ thanh toán; gói Starter tặng 30 USD mỗi tháng, đủ khoảng 48 giờ máy bật. Đặt Workspace budget không quá 30 USD ở [Usage & Billing](https://modal.com/settings/usage) trước khi triển khai.
+
+```
+cd /d D:\nuti
+set PYTHONUTF8=1
+python -m venv server\.venv-modal
+server\.venv-modal\Scripts\python -m pip install modal
+server\.venv-modal\Scripts\modal setup
+server\.venv-modal\Scripts\modal volume create nuti-models
+server\.venv-modal\Scripts\modal volume put nuti-models server\models\nuti-translate-q4_k_m.gguf /
+server\.venv-modal\Scripts\modal deploy server\modal_app.py
+```
+
+Lệnh cuối in ra địa chỉ dạng `https://<workspace>--nuti-dich.modal.run`. Đặt địa chỉ này vào `VITE_TRANSLATE_URL` trên Vercel và `EXPO_PUBLIC_TRANSLATE_URL` trong `apps/mobile/.env`.
+
+- Sửa mã trong `server/` thì chạy lại lệnh `modal deploy`. Xem lỗi bằng `modal app logs nuti`, gỡ hẳn bằng `modal app stop nuti`.
+- Tệp đang dịch chỉ nằm trên máy đang chạy, nên giữ `max_containers=1`. Đóng trang giữa chừng quá 2 phút hoặc Modal đổi máy thì phải tải tệp lên lại.
+
+## Đưa lên mạng từ máy này
+
+Mô hình vẫn chạy trên máy tính này, nên máy phải bật và `start.bat` phải đang chạy thì người khác mới dịch được. [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel) cho máy một địa chỉ HTTPS cố định:
+
+1. Cài [Tailscale cho Windows](https://tailscale.com/download/windows) và đăng nhập.
+2. Chạy `server\start.bat`, rồi mở một cửa sổ Command Prompt khác:
+
+   ```
+   tailscale funnel --bg 8000
+   ```
+
+   Lần đầu, lệnh mở trang web để bạn cho phép dùng Funnel. Địa chỉ có dạng `https://ten-may.ten-mang.ts.net`, xem lại bằng `tailscale funnel status`.
+3. Trên Vercel, thêm biến `VITE_TRANSLATE_URL` là địa chỉ đó rồi Redeploy.
+4. Trong `apps/mobile/.env`, đặt `EXPO_PUBLIC_TRANSLATE_URL` là địa chỉ đó rồi chạy `npm run mobile -- --clear`.
+
+Tắt bằng `tailscale funnel reset`. Không mở cổng 8080 ra ngoài.
+
+Máy chủ dịch chỉ nhận người đã đăng nhập Nuti. Nó hỏi `NUTI_API_URL` xem token còn dùng được không, nên địa chỉ này phải là API mà web và ứng dụng đang dùng. Đừng đặt `off` khi đã đưa lên mạng.
 
 | Biến | Mặc định | Ý nghĩa |
 | --- | --- | --- |
 | `NUTI_HOST`, `NUTI_PORT` | `127.0.0.1`, `8000` | Địa chỉ máy chủ |
 | `NUTI_MODEL_URL` | `http://127.0.0.1:8080` | Địa chỉ llama-server |
-| `NUTI_ORIGINS` | `http://localhost:5173` | Địa chỉ web được phép gọi, cách nhau bằng dấu phẩy |
+| `NUTI_API_URL` | `https://nutilearn.vercel.app` | API dùng để kiểm tra đăng nhập. Dùng `npm run api` thì đặt `http://localhost:4000`; `off` để bỏ kiểm tra (chế độ demo) |
+| `NUTI_ORIGINS` | `https://nutilearn.vercel.app` và `http://localhost:5173` | Địa chỉ web được phép gọi, cách nhau bằng dấu phẩy |
 | `NUTI_PARALLEL` | `1` | Số đoạn dịch cùng lúc, đặt bằng `-np` của llama-server và tăng `-c` tương ứng |
 | `NUTI_CONTEXT` | `0` | `1` để gửi kèm câu đứng trước |
 | `NUTI_MAX_MB`, `NUTI_MAX_PAGES` | `20`, `100` | Giới hạn mỗi tệp |

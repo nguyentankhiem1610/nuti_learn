@@ -6,4 +6,10 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { dedupe: ['react', 'react-dom'] },
+  // Khi VITE_API_URL=/, web chạy trên máy dùng chung API và dữ liệu Atlas với bản Vercel.
+  server: {
+    proxy: {
+      '/api': { target: 'https://nutilearn.vercel.app', changeOrigin: true },
+    },
+  },
 })

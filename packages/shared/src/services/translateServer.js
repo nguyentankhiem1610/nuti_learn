@@ -1,4 +1,4 @@
-const OFFLINE = 'Chưa kết nối được máy chủ dịch. Hãy kiểm tra máy chủ đang chạy và cùng mạng.'
+const OFFLINE = 'Chưa kết nối được máy chủ dịch. Hãy kiểm tra máy chủ dịch đang chạy rồi thử lại.'
 const finished = ['done', 'error', 'cancelled']
 
 export const documentTypes = {
