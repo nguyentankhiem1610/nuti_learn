@@ -160,7 +160,8 @@ export function createApiHandler({
       // GET /api/health
       if (req.method === 'GET' && url.pathname === '/api/health') {
         if (typeof db.command === 'function') await db.command({ ping: 1 })
-        sendJson(req, res, 200, { ok: true, database: 'mongodb' })
+        // `translator` là false thì từ mới do máy dịch không được lưu, vì API không biết địa chỉ máy dịch.
+        sendJson(req, res, 200, { ok: true, database: 'mongodb', translator: Boolean(translateUrl) })
         return
       }
 

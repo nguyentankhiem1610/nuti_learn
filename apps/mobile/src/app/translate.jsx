@@ -40,9 +40,9 @@ export default function TranslateScreen() {
     const target = language === 'en' ? 'vi' : 'en'
     const { ok, result } = await run(() => translate({ text: source, from: language, to: target }))
     if (!ok || turn !== latest.current) return
-    setOutput({ ...result, sourceText: source.trim(), entryId })
+    setOutput({ ...result, sourceText: source.trim(), entryId: entryId ?? result.historyId })
     // Mất mạng thì không ghi được lịch sử lên máy chủ.
-    if (entryId || result.quality !== 'full' || result.offline) return
+    if (entryId || result.quality !== 'full' || result.offline || result.historyId) return
     const saved = await run(() => study.saveTranslation({ from: language, to: target, source: source.trim(), result: result.result }))
     if (saved.ok && turn === latest.current) setOutput((current) => ({ ...current, entryId: saved.result.id }))
   }
@@ -70,9 +70,15 @@ export default function TranslateScreen() {
         <View style={{ backgroundColor: colors.primary, borderBottomWidth: 4, borderBottomColor: colors.primaryEdge, borderRadius: 18, padding: 18, gap: 14 }}><Text selectable size="lg" weight="medium" color="#FFFFFF">{output.result}</Text>
           <Row gap={4} style={{ justifyContent: 'flex-end' }}>{origin && <Text size="sm" color="#FFFFFF" style={{ flex: 1 }}>{origin.label}</Text>}{reports && !output.offline && <IconButton icon={Flag} label="Báo dịch sai" color="#FFFFFF" onPress={() => setReporting(true)} />}<IconButton icon={Volume2} label="Nghe bản dịch" color="#FFFFFF" onPress={() => speak(output.result, locales[to])} /><IconButton icon={Copy} label="Sao chép" color="#FFFFFF" onPress={copy} />{entry && <IconButton icon={entry.saved ? BookmarkCheck : Bookmark} label={entry.saved ? 'Bỏ lưu' : 'Lưu bản dịch'} color="#FFFFFF" onPress={() => run(() => history.collection.update(entry.id, { saved: !entry.saved }), entry.saved ? 'Đã bỏ lưu' : 'Đã lưu')} />}</Row></View>
       )}
+      {hasResult && (output.understood || output.others?.length > 0) && (
+        <View style={{ gap: 8 }}>
+          {output.understood && <Text color="muted">Hiểu là <Text weight="semibold" color="ink">{output.understood}</Text></Text>}
+          {output.others.length > 0 && <Row gap={8} style={{ flexWrap: 'wrap' }}><Text size="sm" color="muted">Hay bạn muốn dịch:</Text>{output.others.map((other) => <Button key={other} small variant="secondary" title={other} onPress={() => open(other, from)} />)}</Row>}
+        </View>
+      )}
       {hasResult && output.offline && <Text size="sm" color="muted">{offlineHint}</Text>}
-      {hasResult && output.entries?.length > 0 && <DictionaryEntries word={output.sourceText} {...output} />}
-      {reporting && output && <ReportSheet text={output.sourceText} result={output.result} from={from} onClose={() => setReporting(false)} />}
+      {hasResult && output.entries?.length > 0 && <DictionaryEntries lang={from} word={output.understood ?? output.sourceText} {...output} />}
+      {reporting && output && <ReportSheet text={output.understood ?? output.sourceText} result={output.result} from={from} onClose={() => setReporting(false)} />}
       {output?.missing.length > 0 && <Text color="warningInk">Bản dùng thử chỉ dịch được các câu mẫu. {output.quality === 'none' ? 'Câu này chưa có bản dịch.' : `Còn ${output.missing.length} câu được giữ nguyên.`}</Text>}
       {hasResult && output.grammar.length > 0 && <Section title="Giải thích ngữ pháp"><Card style={{ gap: 16 }}>{output.grammar.map((item) => <View key={item.title} style={{ gap: 3 }}><Text weight="semibold" color="ink">{item.title}</Text><Text size="sm" color="secondaryInk">{item.match}</Text><Text>{item.note}</Text></View>)}</Card></Section>}
       {mode === 'demo' && !text && <Section title="Thử một câu mẫu">{translationSamples[from].map((sample) => <Card key={sample} onPress={() => open(sample, from)}><Text color="ink">{sample}</Text></Card>)}</Section>}

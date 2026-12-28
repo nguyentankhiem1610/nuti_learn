@@ -86,8 +86,17 @@ export function createNuti({
    * Tra bản đã duyệt, từ điển rồi bản máy dịch đã lưu. Không hỏi được máy chủ thì tra bản lưu trên máy.
    * `unreachable` là true khi mất mạng, để không gọi máy dịch vô ích.
    */
-  const lookup = async ({ text, from }) => {
+  const lookup = async (request) => {
     if (!api) return null
+    // Từ điển Việt → Anh nằm trên máy. Máy chủ chỉ giữ bản đã duyệt và bản máy dịch đã lưu của chiều này.
+    const local = request.from === 'vi' && request.text.length <= 80 ? offline.lookup(request) : null
+    const known = await ask(request)
+    if (!local || known.source === 'approved' || known.offline) return known
+    const found = await local
+    return found.text ? { ...found, offline: false } : known
+  }
+
+  const ask = async ({ text, from }) => {
     try {
       const known = await invoke('lookup', { text, from }, { timeout: 10000 })
       if (disconnected) {
@@ -101,12 +110,29 @@ export function createNuti({
     }
   }
 
+  /**
+   * Bản dịch cũ của chính người dùng, để câu dài đã dịch rồi thì không phải bật máy dịch lần nữa.
+   * Câu dài chỉ nằm trong lịch sử riêng, không vào kho dùng chung vì có thể là nội dung riêng tư.
+   */
+  const findInHistory = async ({ text, from }) => {
+    try {
+      if (collections.translations.getSnapshot().status !== 'ready') await collections.translations.load()
+      const wanted = sameText(text)
+      return collections.translations.getSnapshot().items.find((item) => item.from === from && item.result && sameText(item.source) === wanted) ?? null
+    } catch {
+      return null // Không đọc được lịch sử thì cứ để máy dịch làm
+    }
+  }
+
   const translate = async ({ text, from, to }) => {
     let output
     const known = await lookup({ text, from })
-    const details = { entries: known?.entries ?? [], ipa: known?.ipa ?? '', form: known?.form ?? null, offline: Boolean(known?.offline) }
+    const details = { entries: known?.entries ?? [], ipa: known?.ipa ?? '', form: known?.form ?? null, understood: known?.understood ?? null, others: known?.others ?? [], offline: Boolean(known?.offline) }
+    const past = !known?.text && (server || known?.unreachable) ? await findInHistory({ text, from }) : null
     if (known?.text) {
-      output = { result: known.text, missing: [], quality: 'full', source: known.source, ...details }
+      output = { result: known.text, missing: [], quality: 'full', source: known.source === 'machine' ? 'saved' : known.source, ...details }
+    } else if (past) {
+      output = { result: past.result, missing: [], quality: 'full', source: 'history', historyId: past.id, ...details, offline: false }
     } else if (known?.unreachable) {
       throw new Error(known.ready ? needsNetwork(text) : 'Không có mạng và từ điển chưa kịp tải về máy. Hãy kết nối mạng rồi thử lại.')
     } else if (server) {
@@ -135,6 +161,8 @@ export function createNuti({
     content: createContentService(collections),
     translate,
     lookup,
+    /** Tìm trong cả bộ từ điển, từng trang một. Là null ở chế độ demo vì không có bộ này. */
+    searchDictionary: offline && offlineDictionary ? offline.search : null,
     reconnect,
     /**
      * Bật máy dịch sớm khi văn bản đang gõ chắc chắn cần tới nó.
@@ -163,6 +191,8 @@ export function createNuti({
     },
   }
 }
+
+const sameText = (value) => value.normalize('NFC').replace(/\s+/g, ' ').trim()
 
 const needsNetwork = (text) => (/\s/.test(text.trim())
   ? 'Không có mạng. Khi ngoại tuyến Nuti chỉ dịch được từ và cụm từ có trong từ điển, còn câu này cần có mạng.'

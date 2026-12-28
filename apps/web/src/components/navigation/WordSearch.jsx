@@ -1,9 +1,23 @@
-import { searchWords } from '@nuti/shared'
-import { usePublished } from '@nuti/shared/react'
+import { hasAccent, meaningOf, searchWords } from '@nuti/shared'
+import { useDictionarySearch, usePublished } from '@nuti/shared/react'
 import { useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { cn } from '../../utils/cn.js'
 import { SearchInput } from '../ui/index.js'
+
+const MAX_SUGGESTIONS = 8
+
+/** Từ do Nuti soạn đứng trước, rồi tới bộ từ điển lớn. Gõ có dấu thì ưu tiên chiều Việt → Anh. */
+function suggest(curated, english, vietnamese, accented) {
+  const own = curated.slice(0, 4)
+  const taken = new Set(own.map((word) => word.word))
+  const wrap = (entries, from) => entries.map((entry) => ({ id: `${from}:${entry._id}`, word: entry._id, meanings: [meaningOf(entry)], from }))
+  const en = wrap(english.filter((entry) => !taken.has(entry._id)), 'en')
+  const vi = wrap(vietnamese, 'vi')
+  const [first, second] = accented ? [vi, en] : [en, vi]
+  const room = MAX_SUGGESTIONS - own.length
+  return [...own, ...first.slice(0, Math.max(room - Math.min(second.length, 2), 0)), ...second].slice(0, MAX_SUGGESTIONS)
+}
 
 /** Ô tra từ có gợi ý, điều khiển được bằng phím mũi tên. */
 export function WordSearch({ large, className, onQueryChange, query: controlled }) {
@@ -14,7 +28,10 @@ export function WordSearch({ large, className, onQueryChange, query: controlled 
   const navigate = useNavigate()
   const listId = useId()
   const query = controlled ?? local
-  const suggestions = query.trim() ? searchWords(words, query).slice(0, 6) : []
+  const typed = Boolean(query.trim())
+  const english = useDictionarySearch(query, { enabled: typed && open, limit: 8 })
+  const vietnamese = useDictionarySearch(query, { from: 'vi', enabled: typed && open, limit: 8 })
+  const suggestions = typed ? suggest(searchWords(words, query), english.items, vietnamese.items, hasAccent(query)) : []
 
   const change = (value) => {
     setLocal(value)
@@ -25,7 +42,7 @@ export function WordSearch({ large, className, onQueryChange, query: controlled 
   const choose = (word) => {
     setOpen(false)
     if (!onQueryChange) setLocal('')
-    navigate(`/app/dictionary/${encodeURIComponent(word.word)}`)
+    navigate(`/app/dictionary/${encodeURIComponent(word.word)}${word.from === 'vi' ? '?from=vi' : ''}`)
   }
   const onKeyDown = (event) => {
     if (event.key === 'Escape') return setOpen(false)

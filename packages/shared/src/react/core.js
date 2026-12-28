@@ -1,4 +1,4 @@
-import { createContext, createElement, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { createContext, createElement, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { defaultSettings } from '../data/user.js'
 import { computeStats } from '../logic/stats.js'
 
@@ -88,6 +88,51 @@ export function useSlow(active, delay = 4000) {
     return () => { clearTimeout(timer); setSlow(false) }
   }, [active, delay])
   return active && slow
+}
+
+const emptySearch = { status: 'idle', total: 0, items: [], next: null }
+
+/**
+ * Tìm trong bộ từ điển lớn, từng trang một. `from` là 'en' hoặc 'vi'.
+ * `pos` lọc theo từ loại. `enabled` là false thì không tìm.
+ */
+export function useDictionarySearch(query, { from = 'en', pos = '', enabled = true, limit = 30, delay = 200 } = {}) {
+  const { searchDictionary } = useNuti()
+  const text = query.trim()
+  const active = Boolean(searchDictionary) && enabled
+  const id = `${from}|${pos}|${limit}|${text}`
+  const [state, setState] = useState({ id: '', ...emptySearch })
+  const latest = useRef('')
+  const options = useMemo(() => ({ limit, accept: (entry) => !pos || entry.entries.some((item) => item.pos === pos) }), [limit, pos])
+
+  useEffect(() => {
+    latest.current = active ? id : ''
+    if (!active) return undefined
+    const timer = setTimeout(async () => {
+      try {
+        const page = await searchDictionary(from, text, options)
+        if (latest.current === id) setState({ id, status: 'ready', ...page })
+      } catch {
+        if (latest.current === id) setState({ id, ...emptySearch, status: 'error' })
+      }
+    }, text ? delay : 0)
+    return () => clearTimeout(timer)
+  }, [searchDictionary, active, id, from, text, options, delay])
+
+  if (!active) return { ...emptySearch, loadMore: undefined }
+  const current = state.id === id
+  const loadMore = async () => {
+    if (!current || !state.next || state.status !== 'ready') return
+    setState((value) => ({ ...value, status: 'more' }))
+    try {
+      const page = await searchDictionary(from, text, { ...options, cursor: state.next })
+      if (latest.current === id) setState((value) => ({ ...value, status: 'ready', items: [...value.items, ...page.items], next: page.next }))
+    } catch {
+      if (latest.current === id) setState((value) => ({ ...value, status: 'ready' }))
+    }
+  }
+  // Đang gõ tiếp thì giữ kết quả cũ trên màn hình để đỡ nhấp nháy.
+  return { ...state, status: current ? state.status : 'loading', loadMore }
 }
 
 /** Tra một từ trong bộ từ điển lớn trên máy chủ, đợi người dùng ngừng gõ rồi mới hỏi. */

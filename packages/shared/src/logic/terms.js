@@ -26,6 +26,8 @@ export const translationSources = {
   approved: { label: 'Đã duyệt', tone: 'accent' },
   dictionary: { label: 'Từ điển', tone: 'secondary' },
   machine: { label: 'Máy dịch', tone: 'neutral' },
+  saved: { label: 'Máy dịch, đã lưu sẵn', tone: 'neutral' },
+  history: { label: 'Lấy từ lịch sử của bạn', tone: 'neutral' },
 }
 
 export const wordClasses = {
@@ -35,6 +37,10 @@ export const wordClasses = {
 }
 
 export const dictionaryCredit = { label: 'Nguồn: Wiktionary, giấy phép CC BY-SA 4.0', url: 'https://vi.wiktionary.org' }
+/** Nhãn từ loại của một mục từ, ví dụ "danh từ, động từ". */
+export const classesOf = (entry) => [...new Set(entry.entries.map((item) => wordClasses[item.pos]).filter(Boolean))].join(', ')
+export const meaningOf = (entry) => entry.meaning ?? entry.entries[0]?.meanings[0] ?? ''
+
 export const offlineHint = 'Đang không có mạng. Kết quả lấy từ từ điển trên máy.'
 export const offlineEmpty = ({ ready }) => (ready
   ? 'Từ này chưa có trong từ điển trên máy. Hãy kết nối mạng để tìm thêm.'

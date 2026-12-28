@@ -1,4 +1,6 @@
 import { openDictionary } from '../logic/offlineDictionary.js'
+import { accentDistance } from '../logic/accents.js'
+import { hasAccent } from '../utils/text.js'
 import { matchCase, termKey } from '../logic/terms.js'
 
 const APPROVED_KEY = 'nuti:v1:offline:approved'
@@ -6,11 +8,12 @@ const WORDS_KEY = 'nuti:v1:offline:words'
 const REFRESH_AFTER = 10 * 60 * 1000
 
 /**
- * Những gì cần để tra từ khi mất mạng: bộ từ điển nén, các bản đã duyệt và từ do quản trị viên soạn.
- * `dictionary` là phần riêng của từng ứng dụng: { prepare(), open() }, open() trả về hàm đọc tệp.
+ * Phần nằm trên máy: hai bộ từ điển nén, các bản đã duyệt và từ do quản trị viên soạn.
+ * Chiều Việt → Anh và trang Từ điển luôn đọc từ đây; chiều Anh → Việt chỉ dùng khi mất mạng.
+ * `dictionary` là phần riêng của từng ứng dụng: { prepare(), open(from) }, open() trả về hàm đọc tệp.
  */
 export function createOffline({ storage, api, dictionary }) {
-  let opened = null
+  const opened = {}
   let syncedAt = 0
   let syncing = null
 
@@ -28,27 +31,43 @@ export function createOffline({ storage, api, dictionary }) {
     } catch { /* giữ bản cũ */ }
   }
 
-  const find = async (text) => {
-    if (!dictionary) return { ready: false, entry: null }
+  /** Mở một lần rồi giữ lại. Lỗi (thường là chưa tải xong) thì lần sau mở lại. */
+  const open = (from) => {
+    if (!dictionary) return Promise.reject(new Error('Bản này không có từ điển trên máy.'))
+    opened[from] ??= dictionary.open(from).then(openDictionary).catch((error) => {
+      delete opened[from]
+      throw error
+    })
+    return opened[from]
+  }
+
+  /** `others` là các từ khác cũng có thể đúng khi người dùng gõ thiếu dấu. */
+  const find = async (text, from) => {
     try {
-      opened ??= dictionary.open().then(openDictionary)
-      return { ready: true, entry: await (await opened).find(text) }
+      const source = await open(from)
+      const entry = await source.find(text)
+      // Gõ không dấu như "ban" thì có thể là "bạn" hay "bàn", nên vẫn gợi ý thêm dù đã có đúng từ đó.
+      const guesses = from === 'vi' && (!entry || !hasAccent(text)) ? await source.guess(text) : []
+      const best = entry ?? guesses[0] ?? null
+      return { ready: true, entry: best, others: guesses.filter((guess) => guess !== best).slice(0, 5).map((guess) => guess._id) }
     } catch {
-      opened = null
-      return { ready: false, entry: null }
+      return { ready: false, entry: null, others: [] }
     }
   }
 
   return {
     /** Cùng dạng kết quả và cùng thứ tự ưu tiên với lookup trên máy chủ. */
     async lookup({ text, from }) {
-      const [approved, words, { ready, entry }] = await Promise.all([
+      const [approved, words, { ready, entry, others }] = await Promise.all([
         readJson(APPROVED_KEY, {}),
         from === 'en' ? readJson(WORDS_KEY, []) : [],
-        from === 'en' ? find(text) : { ready: true, entry: null },
+        find(text, from),
       ])
       const key = termKey(text)
       const id = `${from}:${key}`
+      // Khác null khi từ đã gõ được hiểu là một từ khác, ví dụ "đăng nhâp" là "đăng nhập".
+      const understood = from === 'vi' && entry && termKey(entry._id) !== key && accentDistance(text, entry._id) > 0 ? entry._id : null
+      const meant = understood && `${from}:${termKey(understood)}`
       const published = words.find((word) => word.status === 'published' && termKey(word.word) === key)
       const details = {
         offline: true,
@@ -56,13 +75,22 @@ export function createOffline({ storage, api, dictionary }) {
         ipa: published?.ipa || entry?.ipa || '',
         entries: entry?.entries ?? [],
         form: entry?.form ?? null,
+        understood,
+        others,
       }
       const answer = (source, result) => ({ ...details, source, text: result })
-      if (Object.hasOwn(approved, id)) return answer('approved', approved[id])
+      if (Object.hasOwn(approved, id)) return { ...answer('approved', approved[id]), understood: null, others: [] }
+      if (meant && Object.hasOwn(approved, meant)) return answer('approved', approved[meant])
       if (published?.meanings?.[0]) return answer('approved', matchCase(text, published.meanings[0]))
       const meaning = entry?.meaning ?? entry?.entries?.[0]?.meanings?.[0]
       if (meaning) return answer('dictionary', matchCase(text, meaning))
       return { ...details, source: null, text: null }
+    },
+
+    /** Tìm trong cả bộ từ điển, xem search trong logic/offlineDictionary.js. */
+    search: async (from, query, options) => {
+      const source = await open(from)
+      return { total: source.total, ...(await source.search(query, options)) }
     },
 
     /** Tải từ điển (một lần) và danh sách bản đã duyệt mới nhất. Lỗi mạng thì lần sau thử lại. */

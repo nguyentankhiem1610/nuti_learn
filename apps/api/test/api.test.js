@@ -206,7 +206,7 @@ test('luồng đầu-cuối MongoDB API: đăng ký, tách dữ liệu người 
 
   // Kiểm tra endpoint health
   const health = await fetch(`${env.apiUrl}/api/health`).then((res) => res.json())
-  assert.deepEqual(health, { ok: true, database: 'mongodb' })
+  assert.deepEqual(health, { ok: true, database: 'mongodb', translator: false })
 
   // Chạy seed lần 2 vẫn idempotent, không tạo bản ghi trùng
   await seedContent(env.db)
@@ -375,6 +375,16 @@ test('tra từ điển trước, thiếu mới hỏi máy dịch rồi lưu lạ
   const before = translator.asked.length
   assert.deepEqual([(await en(huy, 'Snow  globe')).result, translator.asked.length], ['Quả cầu tuyết', before])
 
+  assert.deepEqual([(await en(huy, 'snow globe')).source, (await (await fetch(`${env.apiUrl}/api/health`)).json()).translator], ['saved', true])
+
+  // Câu dài đã dịch thì lấy lại từ lịch sử của chính người đó, người khác không thấy
+  const first = await en(huy, long)
+  await huy.study.saveTranslation({ from: 'en', to: 'vi', source: long, result: first.result })
+  const sent = translator.asked.length
+  const again = await en(huy, ` ${long}  `)
+  assert.deepEqual([again.result, again.source, Boolean(again.historyId), translator.asked.length], [first.result, 'history', true, sent])
+  assert.equal((await en(lan, long)).source, 'machine')
+
   // Câu dài và cụm có tên riêng không được lưu chung, kể cả khi gọi thẳng API
   await en(lan, long)
   await en(lan, 'call Minh')
@@ -420,7 +430,8 @@ test('mất mạng: vẫn mở phiên đã đăng nhập, tra từ điển và b
     { _id: 'a.m.', meaning: 'sáng', entries: [] },
     ...Array.from({ length: 300 }, (_, index) => ({ _id: `word ${index}`, meaning: `từ ${index}`, entries: [] })),
   ]
-  const packed = packDictionary(entries, deflateRawSync, 1000)
+  const packed = packDictionary(entries, deflateRawSync, { blockSize: 1000 })
+  const vietnamese = packDictionary([{ _id: 'mèo', meaning: 'cat', entries: [{ pos: 'noun', meanings: ['cat'] }] }], deflateRawSync, { from: 'vi' })
   let online = true
   const storage = memoryStorage()
   const open = () => createNuti({
@@ -428,7 +439,7 @@ test('mất mạng: vẫn mở phiên đã đăng nhập, tra từ điển và b
     apiUrl: env.apiUrl,
     translateUrl: 'http://127.0.0.1:9',
     fetchImpl: (...args) => (online ? fetch(...args) : Promise.reject(new TypeError('Failed to fetch'))),
-    offlineDictionary: { prepare: async () => {}, open: async () => (offset, length) => packed.subarray(offset, offset + length) },
+    offlineDictionary: { prepare: async () => {}, open: async (from) => (offset, length) => (from === 'vi' ? vietnamese : packed).subarray(offset, offset + length) },
   })
   const en = (nuti, text) => nuti.translate({ text, from: 'en', to: 'vi' })
 
@@ -459,6 +470,8 @@ test('mất mạng: vẫn mở phiên đã đăng nhập, tra từ điển và b
   assert.equal((await en(nuti, 'word 123')).result, 'từ 123')
   assert.deepEqual([(await en(nuti, 'snow globe')).result, (await en(nuti, 'snow globe')).source], ['quả cầu tuyết', 'approved'])
   await assert.rejects(en(nuti, 'zebra'), /Không có mạng/)
+  const cat = await nuti.translate({ text: 'Con mèo', from: 'vi', to: 'en' })
+  assert.deepEqual([cat.result, cat.source, cat.offline], ['Cat', 'dictionary', true])
   await assert.rejects(en(nuti, long), /cần có mạng/)
   await nuti.collections.words.load()
   assert.equal(nuti.collections.words.getSnapshot().status, 'ready')
@@ -629,4 +642,44 @@ test('chưa có khóa Google và Facebook thì ẩn nút, các phần khác vẫ
   const vercel = loadConfig({ ...base, VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'nutilearn.vercel.app' })
   assert.deepEqual([vercel.webOrigin, vercel.apiOrigin], ['https://nutilearn.vercel.app', 'https://nutilearn.vercel.app'])
   assert.equal(loadConfig({}).apiOrigin, 'http://localhost:4000')
+})
+
+test('Việt → Anh: dùng từ điển trên máy, bản đã duyệt đứng trước, chỉ gọi máy dịch khi không chắc', async (t) => {
+  const translator = await startTranslateServer({ 'từ lạ': 'strange word' })
+  t.after(() => translator.close())
+  const env = await startTestServer({ translateUrl: translator.url })
+  t.after(() => env.close())
+  const vietnamese = packDictionary([
+    { _id: 'đăng nhập', meaning: 'log in', entries: [{ pos: 'verb', meanings: ['to log in'] }] },
+    { _id: 'bạn', meaning: 'friend', entries: [{ pos: 'noun', meanings: ['friend'] }] },
+    { _id: 'bàn', meaning: 'table', entries: [{ pos: 'noun', meanings: ['table'] }] },
+  ], deflateRawSync, { from: 'vi', popular: ['bạn', 'bàn', 'đăng nhập'] })
+  const nuti = createNuti({
+    storage: memoryStorage(),
+    apiUrl: env.apiUrl,
+    translateUrl: translator.url,
+    offlineDictionary: { prepare: async () => {}, open: async () => (offset, length) => vietnamese.subarray(offset, offset + length) },
+  })
+  await nuti.auth.init()
+  await nuti.auth.signUp({ name: 'Lan', email: 'vi@nuti.test', password: 'Password123' })
+  const vi = (text) => nuti.translate({ text, from: 'vi', to: 'en' })
+
+  const typo = await vi('Đăng nhâp')
+  assert.deepEqual([typo.result, typo.source, typo.understood, typo.offline], ['Log in', 'dictionary', 'đăng nhập', false])
+  const exact = await vi('đăng nhập')
+  assert.deepEqual([exact.result, exact.understood, exact.others], ['log in', null, []])
+  const bare = await vi('ban')
+  assert.deepEqual([bare.result, bare.understood, bare.others], ['friend', 'bạn', ['bàn']])
+  assert.equal(translator.asked.length, 0)
+
+  // "bán" không phải "bạn" hay "bàn" gõ thiếu dấu, nên để máy dịch làm
+  await vi('bán')
+  assert.ok(translator.asked.some((item) => item.text === 'bán'))
+  assert.equal((await vi('từ lạ')).source, 'machine')
+
+  await env.db.collection('translation_memory').insertOne({ _id: 'vi:đăng nhập', from: 'vi', source: 'đăng nhập', text: 'sign in', status: 'approved', createdAt: '2026-01-01' })
+  assert.deepEqual([(await vi('đăng nhập')).result, (await vi('đăng nhập')).source], ['sign in', 'approved'])
+  await nuti.reconnect({ force: true })
+  await nuti.reconnect({ force: true })
+  assert.deepEqual([(await vi('đăng nhâp')).result, (await vi('đăng nhâp')).understood], ['sign in', 'đăng nhập'])
 })

@@ -4,6 +4,9 @@
   "installCommand": "npm ci --workspace=@nuti/web --workspace=@nuti/api",
   "buildCommand": "npm run web:build",
   "outputDirectory": "apps/web/dist",
+  "functions": {
+    "api/index.mjs": { "maxDuration": 60 }
+  },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
