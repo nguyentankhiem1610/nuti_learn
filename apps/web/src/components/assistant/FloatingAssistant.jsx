@@ -19,7 +19,7 @@ function initialPosition() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
     if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) return fitPosition(saved)
   } catch { /* Trình duyệt có thể chặn lưu trữ. */ }
-  return fitPosition({ x: window.innerWidth - SIZE - 20, y: window.innerHeight - SIZE - (window.innerWidth < 1024 ? 92 : 24) })
+  return fitPosition({ x: window.innerWidth - SIZE - 20, y: window.innerHeight - SIZE - (window.innerWidth < 1024 ? 124 : 24) })
 }
 
 function savePosition(position) {

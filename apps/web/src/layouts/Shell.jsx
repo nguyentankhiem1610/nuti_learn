@@ -21,7 +21,7 @@ export function Shell({ nav, navLabel, home, badge, topbar, bottom }) {
         <IconButton icon={Menu} label="Mở menu" onClick={() => setDrawer(true)} className="max-sm:hidden! lg:hidden" />
         {topbar}
       </header>
-      <main id="content" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-28 pt-6 outline-none sm:px-6 lg:pb-12 lg:pt-8">
+      <main id="content" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-36 pt-6 outline-none sm:px-6 lg:pb-12 lg:pt-8">
         <ErrorCatcher key={pathname}><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></ErrorCatcher>
       </main>
       {bottom?.(() => setDrawer(true))}

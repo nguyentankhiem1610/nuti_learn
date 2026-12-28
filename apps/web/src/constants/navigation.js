@@ -3,11 +3,11 @@ import {
 } from 'lucide-react'
 
 export const learnerNav = [
-  { to: '/app', label: 'Học', icon: House, color: 'text-warning', end: true },
-  { to: '/app/translate', label: 'Dịch thuật', icon: Languages, color: 'text-primary' },
-  { to: '/app/dictionary', label: 'Từ điển', icon: BookA, color: 'text-accent' },
+  { to: '/app', label: 'Học', icon: House, color: 'text-warning', fill: 'fill-warning-soft', end: true },
+  { to: '/app/translate', label: 'Dịch thuật', short: 'Dịch', icon: Languages, color: 'text-primary' },
+  { to: '/app/dictionary', label: 'Từ điển', icon: BookA, color: 'text-accent', fill: 'fill-accent-soft' },
   { to: '/app/vocabulary', label: 'Từ vựng', icon: Bookmark, color: 'text-danger' },
-  { to: '/app/flashcards', label: 'Flashcard', icon: Layers, color: 'text-secondary' },
+  { to: '/app/flashcards', label: 'Flashcard', icon: Layers, color: 'text-secondary', fill: 'fill-secondary-soft' },
   { to: '/app/courses', label: 'Khóa học', icon: GraduationCap, color: 'text-primary' },
   { to: '/app/exercises', label: 'Bài tập', icon: SquareCheckBig, color: 'text-accent' },
   { to: '/app/history', label: 'Lịch sử học', icon: History, color: 'text-warning' },
@@ -28,4 +28,5 @@ export const adminNav = [
   { to: '/admin/publishing', label: 'Xuất bản', icon: Rocket },
 ]
 
-export const mobileTabs = ['/app', '/app/translate', '/app/dictionary', '/app/flashcards']
+/** Các mục ở thanh dưới; mục thứ ba nằm trong nút tròn chính giữa. */
+export const mobileTabs = ['/app/translate', '/app/dictionary', '/app', '/app/flashcards']

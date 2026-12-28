@@ -36,7 +36,7 @@ export function FloatingAssistant() {
   const bounds = { ...size, top: insets.top, bottom: insets.bottom }
   const boundsRef = useRef(bounds)
   boundsRef.current = bounds
-  const initial = () => fit({ x: size.width - SIZE - 16, y: size.height - insets.bottom - SIZE - 156 }, bounds)
+  const initial = () => fit({ x: size.width - SIZE - 16, y: size.height - insets.bottom - SIZE - 176 }, bounds)
   const [position, setPosition] = useState(initial)
   const positionRef = useRef(position)
   const touched = useRef(false)

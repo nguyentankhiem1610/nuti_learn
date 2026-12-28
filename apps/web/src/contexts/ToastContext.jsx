@@ -24,7 +24,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext value={value}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col items-center gap-2 sm:left-auto sm:right-6 sm:items-end lg:bottom-6">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-28 z-50 flex flex-col items-center gap-2 sm:left-auto sm:right-6 sm:items-end lg:bottom-6">
         {toasts.map(({ id, type, message }) => {
           const Icon = icons[type]
           return (

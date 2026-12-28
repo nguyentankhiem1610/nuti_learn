@@ -90,6 +90,27 @@ export const pathOffsets = [0, 46, 72, 46, 0, -46, -72, -46]
 /** Màu biểu ngữ của từng chương, lặp lại theo vòng. */
 export const unitTones = ['primary', 'success', 'secondary']
 
+/**
+ * Thanh điều hướng dưới (px): thanh nổi bo tròn, cạnh trên lõm cong ở giữa để đỡ nút tròn.
+ * `clearance` là khoảng nội dung cần chừa ở đáy màn hình để không bị thanh che.
+ */
+export const tabBar = { height: 68, margin: 12, maxWidth: 480, circle: 58, rise: 27, clearance: 116 }
+
+/** Đường viền SVG của thanh điều hướng dưới theo bề rộng thật, để góc và chỗ lõm không bị méo. */
+export function tabBarPath(width) {
+  const { height } = tabBar
+  const [edge, corner, notch, dip] = [1, 22, 60, 38]
+  const middle = width / 2
+  const [right, bottom] = [width - edge, height - edge]
+  return [
+    `M${edge + corner} ${edge}H${middle - notch}`,
+    `C${middle - 38} ${edge} ${middle - 36} ${dip} ${middle} ${dip}`,
+    `C${middle + 36} ${dip} ${middle + 38} ${edge} ${middle + notch} ${edge}`,
+    `H${right - corner}Q${right} ${edge} ${right} ${edge + corner}V${bottom - corner}Q${right} ${bottom} ${right - corner} ${bottom}`,
+    `H${edge + corner}Q${edge} ${bottom} ${edge} ${bottom - corner}V${edge + corner}Q${edge} ${edge} ${edge + corner} ${edge}Z`,
+  ].join('')
+}
+
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40 }
 
 export const fontSize = { xs: 12, sm: 13, base: 15, md: 16, lg: 18, xl: 22, '2xl': 28, '3xl': 34 }
