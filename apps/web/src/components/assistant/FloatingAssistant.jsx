@@ -153,30 +153,30 @@ export function FloatingAssistant() {
         <section
           role="dialog" aria-label="Trợ lý Nuti"
           onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); close() } }}
-          className="fixed z-[60] flex flex-col overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-xl"
+          className="fixed z-[60] flex flex-col overflow-hidden rounded-card border-2 border-line bg-surface text-ink shadow-overlay"
           style={bounds}
         >
-          <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
+          <header className="flex shrink-0 items-center gap-3 border-b-2 border-line px-4 py-3">
             <img src={`${import.meta.env.BASE_URL}nuti-assistant.png`} alt="" className="size-9 object-contain" />
             <h2 className="flex-1 font-semibold">Trợ lý Nuti</h2>
-            <button type="button" onClick={close} aria-label="Đóng trợ lý" className="rounded-lg p-2 hover:bg-canvas"><X size={18} /></button>
+            <button type="button" onClick={close} aria-label="Đóng trợ lý" className="rounded-lg p-2 hover:bg-sunken"><X size={18} /></button>
           </header>
           <div role="log" aria-live="polite" className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
             {messages.map((message, index) => (
-              <div key={index} className={message.role === 'user' ? 'ml-8 rounded-2xl bg-primary px-3 py-2 text-on-primary' : 'mr-8 rounded-2xl bg-canvas px-3 py-2'}>
+              <div key={index} className={message.role === 'user' ? 'ml-8 rounded-2xl bg-primary px-3 py-2 text-on-primary' : 'mr-8 rounded-2xl bg-sunken px-3 py-2'}>
                 <p className="whitespace-pre-wrap break-words">{message.text}</p>
                 {message.link && <Link to={message.link.to} onClick={close} className="mt-2 inline-block font-medium text-primary underline">{message.link.label}</Link>}
               </div>
             ))}
             {messages.length === 1 && <div className="flex flex-wrap gap-2">
-              {assistantSuggestions.map((item) => <button key={item} type="button" onClick={() => send(item)} className="rounded-full border border-line px-3 py-1.5 text-left hover:bg-canvas">{item}</button>)}
+              {assistantSuggestions.map((item) => <button key={item} type="button" onClick={() => send(item)} className="rounded-control border-2 border-line px-3 py-1.5 font-semibold text-left hover:bg-sunken">{item}</button>)}
             </div>}
             {busy && <p className="text-muted">Đang tìm câu trả lời…</p>}
             <div ref={end} />
           </div>
-          <form className="flex shrink-0 gap-2 border-t border-line p-3" onSubmit={(event) => { event.preventDefault(); send(draft) }}>
+          <form className="flex shrink-0 gap-2 border-t-2 border-line p-3" onSubmit={(event) => { event.preventDefault(); send(draft) }}>
             <input ref={input} value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} placeholder="Nhập câu hỏi…" aria-label="Câu hỏi cho trợ lý" className="control min-w-0 flex-1 py-2" />
-            <button type="submit" disabled={busy || !draft.trim()} aria-label="Gửi" className="rounded-control bg-primary px-3 text-on-primary disabled:opacity-50"><Send size={18} /></button>
+            <button type="submit" disabled={busy || !draft.trim()} aria-label="Gửi" className="press rounded-control bg-primary px-3 text-on-primary [--edge:var(--nuti-primary-edge)] disabled:opacity-50"><Send size={18} /></button>
           </form>
         </section>
       )}

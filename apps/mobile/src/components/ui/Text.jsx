@@ -2,7 +2,7 @@ import { fontSize } from '@nuti/design-system'
 import { Text as NativeText } from 'react-native'
 import { useTheme } from '../../contexts/ThemeContext.jsx'
 
-const families = { regular: 'Inter_400Regular', medium: 'Inter_500Medium', semibold: 'Inter_600SemiBold', bold: 'Inter_700Bold' }
+const families = { regular: 'Nunito_500Medium', medium: 'Nunito_600SemiBold', semibold: 'Nunito_700Bold', bold: 'Nunito_800ExtraBold' }
 
 export const fontFamily = (weight) => families[weight]
 

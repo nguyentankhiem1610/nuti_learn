@@ -2,7 +2,7 @@ import { difficultyTone } from '@nuti/shared'
 import { courseCover, toDataUri } from '@nuti/assets'
 import { ArrowLeft, Play, RotateCw } from 'lucide-react'
 import { useParams } from 'react-router-dom'
-import { Curriculum } from '../../components/learning/Curriculum.jsx'
+import { LearningPath } from '../../components/learning/LearningPath.jsx'
 import { Badge, Button, Card, EmptyState, Progress, QueryBoundary } from '../../components/ui/index.js'
 import { useCourse } from '@nuti/shared/react'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
@@ -25,13 +25,13 @@ export default function CourseDetailPage() {
                 <div className="p-6">
                   <div className="mb-2 flex justify-between text-[15px]"><span>{progress.completed}/{progress.total} bài đã học</span><strong className="text-ink">{progress.percent}%</strong></div>
                   <Progress value={progress.percent} label="Tiến độ khóa học" tone={progress.percent === 100 ? 'accent' : 'primary'} />
-                  {target && <Button to={`/app/courses/${course.id}/lessons/${target.id}`} icon={progress.next ? Play : RotateCw} className="mt-5 w-full">{!progress.next ? 'Ôn lại từ đầu' : progress.completed ? 'Học tiếp' : 'Bắt đầu học'}</Button>}
+                  {target && <Button to={`/app/courses/${course.id}/lessons/${target.id}`} variant="success" icon={progress.next ? Play : RotateCw} className="mt-5 w-full">{!progress.next ? 'Ôn lại từ đầu' : progress.completed ? 'Học tiếp' : 'Bắt đầu học'}</Button>}
                 </div>
               </Card>
               <div className="space-y-5 lg:col-span-2">
                 <div><div className="flex items-center gap-2"><Badge tone={difficultyTone[course.level]}>{course.level}</Badge><span className="text-sm text-muted">{course.category}</span></div>
-                  <h1 className="mt-3 text-3xl font-bold tracking-tight">{course.title}</h1><p className="mt-3 text-[17px] leading-relaxed">{course.description}</p><p className="mt-3 text-sm text-muted">{chapters.length} chương, {progress.total} bài học, {progress.minutes} phút</p></div>
-                <Card className="p-4 sm:p-5"><h2 className="mb-4 px-3 text-lg font-semibold">Nội dung khóa học</h2>{progress.total ? <Curriculum courseId={course.id} chapters={chapters} lessons={progress.lessons} doneIds={doneIds} /> : <EmptyState mood="sleep" title="Bài học đang được soạn" />}</Card>
+                  <h1 className="mt-3 text-3xl font-extrabold tracking-tight">{course.title}</h1><p className="mt-3 text-[17px] leading-relaxed">{course.description}</p><p className="mt-3 text-sm text-muted">{chapters.length} chương, {progress.total} bài học, {progress.minutes} phút</p></div>
+                <section className="pt-3"><h2 className="sr-only">Nội dung khóa học</h2>{progress.total ? <LearningPath courseId={course.id} chapters={chapters} lessons={progress.lessons} doneIds={doneIds} /> : <EmptyState mood="sleep" title="Bài học đang được soạn" />}</section>
               </div>
             </div>
           </>

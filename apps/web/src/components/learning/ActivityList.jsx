@@ -8,7 +8,7 @@ const meta = {
 
 export function ActivityList({ items }) {
   return (
-    <ul className="divide-y divide-line">
+    <ul className="divide-y-2 divide-line">
       {items.map((item) => {
         const { icon, tone, unit } = meta[item.type] ?? meta.lesson
         return (

@@ -20,7 +20,7 @@ function DetailDialog({ item, folder, onEdit, onDelete, onClose }) {
         <SpeakButton text={item.word} />
       </div>
       <p className="mt-4 text-lg font-medium text-ink">{item.meaning}</p>
-      {item.example && <div className="mt-4 rounded-control bg-canvas p-4"><p lang="en" className="font-medium text-ink">{item.example}</p><p className="mt-1 text-[15px]">{item.exampleVi}</p></div>}
+      {item.example && <div className="mt-4 rounded-control bg-sunken p-4"><p lang="en" className="font-medium text-ink">{item.example}</p><p className="mt-1 text-[15px]">{item.exampleVi}</p></div>}
       {item.note && <p className="mt-4 text-[15px]"><strong className="text-ink">Ghi chú:</strong> {item.note}</p>}
       <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 text-[15px]">
         <div><dt className="text-sm text-muted">Trạng thái</dt><dd className="mt-1"><Badge tone={status.tone}>{status.label}</Badge></dd></div>
@@ -107,7 +107,7 @@ export default function VocabularyPage() {
                 </Card>
               )
             })}
-            <button type="button" onClick={() => setModal({ type: 'folder' })} className="flex min-h-[74px] items-center justify-center gap-2 rounded-card border border-dashed border-line-strong text-[15px] font-medium text-muted hover:border-primary hover:text-primary-ink"><FolderPlus className="size-5" aria-hidden />Thư mục mới</button>
+            <button type="button" onClick={() => setModal({ type: 'folder' })} className="flex min-h-[74px] items-center justify-center gap-2 rounded-card border-2 border-dashed border-line-strong text-[15px] font-medium text-muted hover:border-primary hover:text-primary-ink"><FolderPlus className="size-5" aria-hidden />Thư mục mới</button>
           </div>
 
           <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -120,7 +120,7 @@ export default function VocabularyPage() {
               {filtered.map((item) => {
                 const meta = cardStatusMeta[cardStatus(item)]
                 return (
-                  <li key={item.id} className="relative flex items-center gap-3 px-4 py-3.5 hover:bg-canvas sm:px-5">
+                  <li key={item.id} className="relative flex items-center gap-3 px-4 py-3.5 hover:bg-sunken sm:px-5">
                     <SpeakButton text={item.word} className="relative z-10" />
                     <div className="min-w-0 flex-1">
                       <button type="button" lang="en" onClick={() => setModal({ type: 'detail', item })} className="max-w-full truncate text-left font-semibold text-ink after:absolute after:inset-0">{item.word}</button>

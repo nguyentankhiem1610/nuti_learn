@@ -2,13 +2,13 @@ import { grade, orderingTokens, stableShuffle } from '@nuti/shared'
 import { Check, X } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '../../utils/cn.js'
-import { Input, SpeakButton, Textarea } from '../ui/index.js'
+import { Input, SpeakButton, Sticker, Textarea } from '../ui/index.js'
 
-const choice = 'rounded-control border px-4 py-3 text-left text-[17px] font-medium transition-colors'
-const idle = 'border-line-strong bg-surface text-ink hover:border-primary hover:bg-primary-soft disabled:hover:border-line-strong disabled:hover:bg-surface'
-const selected = 'border-primary bg-primary-soft text-primary-ink'
-const right = 'border-accent bg-accent-soft text-accent-ink'
-const wrong = 'border-danger bg-danger-soft text-danger-ink'
+const choice = 'press rounded-control border-2 px-4 py-3 text-left text-[17px] font-semibold'
+const idle = 'border-line bg-surface text-ink [--edge:var(--nuti-line)] hover:bg-sunken disabled:hover:bg-surface'
+const selected = 'border-primary-line bg-primary-soft text-primary-ink [--edge:var(--nuti-primary-line)]'
+const right = 'border-accent bg-accent-soft text-accent-ink [--edge:var(--nuti-accent)]'
+const wrong = 'border-danger bg-danger-soft text-danger-ink [--edge:var(--nuti-danger)]'
 
 function Options({ question, response, onChange, checked }) {
   return (
@@ -43,15 +43,15 @@ function Written({ question, response, onChange, checked }) {
 function Ordering({ question, response = [], onChange, checked }) {
   const tokens = orderingTokens(question)
   const used = new Set(response.map((token) => token.id))
-  const chip = 'rounded-control border px-3.5 py-2 text-[17px] font-medium'
+  const chip = 'press rounded-control border-2 px-3.5 py-2 text-[17px] font-semibold'
   return (
     <div lang="en">
-      <div className={cn('flex min-h-16 flex-wrap items-center gap-2 rounded-control border border-dashed p-3', checked ? (grade(question, response) ? right : wrong) : 'border-line-strong')}>
+      <div className={cn('flex min-h-16 flex-wrap items-center gap-2 rounded-control border-2 border-dashed p-3', checked ? (grade(question, response) ? right : wrong) : 'border-line-strong')}>
         {response.length === 0 && <span lang="vi" className="px-1 text-[15px] text-muted">Bấm vào từng từ theo thứ tự</span>}
-        {response.map((token) => <button key={token.id} type="button" disabled={checked} aria-label={`Bỏ từ ${token.text}`} onClick={() => onChange(response.filter((item) => item.id !== token.id))} className={cn(chip, 'border-line-strong bg-surface text-ink')}>{token.text}</button>)}
+        {response.map((token) => <button key={token.id} type="button" disabled={checked} aria-label={`Bỏ từ ${token.text}`} onClick={() => onChange(response.filter((item) => item.id !== token.id))} className={cn(chip, 'border-line bg-surface text-ink [--edge:var(--nuti-line)]')}>{token.text}</button>)}
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        {tokens.map((token) => <button key={token.id} type="button" disabled={checked || used.has(token.id)} onClick={() => onChange([...response, token])} className={cn(chip, used.has(token.id) ? 'border-transparent bg-sunken text-transparent' : idle)}>{token.text}</button>)}
+        {tokens.map((token) => <button key={token.id} type="button" disabled={checked || used.has(token.id)} onClick={() => onChange([...response, token])} className={cn(chip, used.has(token.id) ? 'border-transparent bg-line text-transparent [--edge:transparent]' : idle)}>{token.text}</button>)}
       </div>
     </div>
   )
@@ -74,11 +74,11 @@ function Matching({ question, response = {}, onChange, checked }) {
           <li key={left} className="grid grid-cols-2 gap-2.5">
             <button type="button" lang="en" disabled={checked} aria-pressed={active === left} onClick={() => setActive(active === left ? null : left)} className={cn(choice, active === left ? selected : idle)}>{left}</button>
             <button type="button" disabled={checked || !response[left]} onClick={() => { const { [left]: _removed, ...rest } = response; onChange(rest); setActive(left) }}
-              className={cn(choice, 'border-dashed', !response[left] ? 'border-line-strong text-muted' : checked ? (response[left] === answerOf(left) ? right : wrong) : selected)}>{response[left] ?? 'Chọn nghĩa'}</button>
+              className={cn(choice, 'border-dashed', !response[left] ? 'border-line-strong text-muted [--edge:transparent]' : checked ? (response[left] === answerOf(left) ? right : wrong) : selected)}>{response[left] ?? 'Chọn nghĩa'}</button>
           </li>
         ))}
       </ul>
-      {!checked && <div role="group" aria-label="Các nghĩa" className="mt-5 flex flex-wrap gap-2 border-t border-line pt-5">{meanings.filter((meaning) => !Object.values(response).includes(meaning)).map((meaning) => <button key={meaning} type="button" onClick={() => pick(meaning)} className={cn(choice, idle, 'px-3.5 py-2')}>{meaning}</button>)}</div>}
+      {!checked && <div role="group" aria-label="Các nghĩa" className="mt-5 flex flex-wrap gap-2 border-t-2 border-line pt-5">{meanings.filter((meaning) => !Object.values(response).includes(meaning)).map((meaning) => <button key={meaning} type="button" onClick={() => pick(meaning)} className={cn(choice, idle, 'px-3.5 py-2')}>{meaning}</button>)}</div>}
     </div>
   )
 }
@@ -89,9 +89,17 @@ export function Question({ question, ...props }) {
   const Body = question.type === 'matching' ? Matching : question.type === 'ordering' ? Ordering : question.type === 'fill_blank' ? Blank : question.options.length ? Options : Written
   return (
     <>
-      <h2 className="text-lg font-semibold">{question.prompt}</h2>
-      {question.type === 'listening' && <div className="my-6 flex items-center gap-4"><SpeakButton text={question.text} label="Nghe câu" className="size-16! rounded-full!" /><span className="text-[15px] text-muted">Bấm để nghe, nghe lại bao nhiêu lần cũng được</span></div>}
-      {showsText && <p className="mt-2 text-xl leading-relaxed text-ink">{question.text.replace('___', '______')}</p>}
+      <h2 className="text-2xl font-extrabold leading-snug sm:text-[28px]">{question.prompt}</h2>
+      {question.type === 'listening' && <div className="my-6 flex items-center gap-4"><SpeakButton text={question.text} label="Nghe câu" className="press size-20! rounded-card! bg-primary! text-white! [--edge:var(--nuti-primary-edge)] [&_svg]:size-9" /><span className="text-[15px] text-muted">Bấm để nghe, nghe lại bao nhiêu lần cũng được</span></div>}
+      {showsText && (
+        <div className="mt-6 flex items-center gap-5">
+          <Sticker mood="hello" className="size-24 shrink-0 sm:size-28" />
+          <p className="relative rounded-card border-2 border-line bg-surface px-4 py-3 text-lg leading-relaxed text-ink sm:text-xl">
+            <span className="absolute -left-[8px] top-1/2 size-3 -translate-y-1/2 rotate-45 border-b-2 border-l-2 border-line bg-surface" aria-hidden />
+            {question.text.replace('___', '______')}
+          </p>
+        </div>
+      )}
       <div className="mt-6"><Body question={question} {...props} /></div>
     </>
   )

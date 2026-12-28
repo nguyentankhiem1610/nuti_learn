@@ -19,7 +19,7 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-splash-screen", { "backgroundColor": "#F8FAFC", "image": "./assets/splash.png", "imageWidth": 160, "dark": { "backgroundColor": "#0B1120", "image": "./assets/splash.png" } }],
+      ["expo-splash-screen", { "backgroundColor": "#FFFFFF", "image": "./assets/splash.png", "imageWidth": 160, "dark": { "backgroundColor": "#111A2B", "image": "./assets/splash.png" } }],
       ["expo-camera", { "cameraPermission": "Nuti dùng camera để chụp văn bản bạn muốn dịch.", "recordAudioAndroid": false }],
       ["expo-image-picker", { "photosPermission": "Nuti cần quyền xem ảnh để dịch văn bản trong ảnh." }],
       ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#2563EB" }],

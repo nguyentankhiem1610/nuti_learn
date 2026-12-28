@@ -28,7 +28,7 @@ export default function ForgotPasswordPage() {
   }
   return (
     <>
-      <h1 className="text-3xl font-bold tracking-tight">Quên mật khẩu</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">Quên mật khẩu</h1>
       <p className="mt-2 text-[15px] text-muted">Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.</p>
       <form noValidate onSubmit={handleSubmit(submit)} className="mt-8 space-y-5">
         <TextField label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />

@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AdminLayout } from '../layouts/AdminLayout.jsx'
 import { AuthLayout } from '../layouts/AuthLayout.jsx'
+import { FocusLayout } from '../layouts/FocusLayout.jsx'
 import { MainLayout } from '../layouts/MainLayout.jsx'
 import NotFoundPage from '../pages/public/NotFoundPage.jsx'
 import LandingPage from '../pages/public/LandingPage.jsx'
@@ -35,6 +36,10 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [{
+          path: 'app/exercises/:exerciseId',
+          element: <FocusLayout />,
+          children: [{ index: true, element: page('app/ExercisePlayer') }],
+        }, {
           path: 'app',
           element: <MainLayout />,
           children: [
@@ -48,7 +53,6 @@ export const router = createBrowserRouter([
             { path: 'courses/:courseId', element: page('app/CourseDetail') },
             { path: 'courses/:courseId/lessons/:lessonId', element: page('app/Lesson') },
             { path: 'exercises', element: page('app/Exercises') },
-            { path: 'exercises/:exerciseId', element: page('app/ExercisePlayer') },
             { path: 'history', element: page('app/History') },
             { path: 'settings', element: page('app/Settings') },
             { path: '*', element: <Navigate to="/app" replace /> },

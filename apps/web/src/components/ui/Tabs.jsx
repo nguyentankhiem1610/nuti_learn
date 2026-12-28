@@ -6,8 +6,8 @@ export function Chips({ options, value, onChange, label, className }) {
     <div role="group" aria-label={label} className={cn('-mx-1 flex gap-2 overflow-x-auto px-1 py-1', className)}>
       {options.map((option) => (
         <button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)}
-          className={cn('h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium transition-colors',
-            value === option.value ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface text-body hover:border-line-strong hover:bg-sunken')}>
+          className={cn('h-10 shrink-0 rounded-control border-2 px-4 text-sm font-bold transition-colors',
+            value === option.value ? 'border-primary-line bg-primary-soft text-primary-ink' : 'border-line bg-surface text-muted hover:bg-sunken hover:text-ink')}>
           {option.label}
         </button>
       ))}
@@ -17,10 +17,10 @@ export function Chips({ options, value, onChange, label, className }) {
 
 export function Tabs({ options, value, onChange, label }) {
   return (
-    <div role="group" aria-label={label} className="mb-6 flex gap-6 overflow-x-auto border-b border-line">
+    <div role="group" aria-label={label} className="mb-6 flex gap-6 overflow-x-auto border-b-2 border-line">
       {options.map((option) => (
         <button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)}
-          className={cn('-mb-px shrink-0 border-b-2 pb-3 pt-1 text-[15px] font-medium transition-colors',
+          className={cn('-mb-0.5 shrink-0 border-b-4 pb-3 pt-1 text-sm font-bold uppercase tracking-wide transition-colors',
             value === option.value ? 'border-primary text-primary-ink' : 'border-transparent text-muted hover:text-ink')}>
           {option.label}
         </button>

@@ -4,6 +4,7 @@
 @layer base {
   body {
     @apply bg-canvas text-body font-sans antialiased;
+    font-weight: 500;
   }
   h1, h2, h3, h4 {
     @apply text-ink;
@@ -22,15 +23,32 @@
 }
 
 @utility control {
-  @apply w-full rounded-control border border-line-strong bg-surface px-3.5 text-[15px] text-ink transition-colors placeholder:text-muted hover:border-muted focus:border-primary focus:outline-2 focus:outline-offset-0 focus:outline-primary/25 disabled:cursor-not-allowed disabled:opacity-60;
+  @apply w-full rounded-control border-2 border-line bg-sunken px-3.5 text-[15px] text-ink transition-colors placeholder:text-muted hover:border-line-strong focus:border-primary focus:bg-surface focus:outline-none disabled:cursor-not-allowed disabled:opacity-60;
   &[aria-invalid='true'] {
     border-color: var(--nuti-danger);
+  }
+}
+
+/* Nút nổi: phần đế là bóng đặc, bấm xuống thì nút lún vào đế. */
+@utility press {
+  box-shadow: 0 4px 0 var(--edge, var(--nuti-line-strong));
+  margin-bottom: 4px;
+  transition: transform 80ms, box-shadow 80ms, background-color 150ms, border-color 150ms;
+  &:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--edge, var(--nuti-line-strong));
   }
 }
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }
+
+@keyframes hop { 50% { transform: translateY(-6px); } }
+.animate-hop { animation: hop 1.4s ease-in-out infinite; }
+
+@keyframes rise { from { transform: translateY(100%); } }
+.animate-rise { animation: rise 260ms var(--ease-nuti); }
 
 /* Lật thẻ flashcard */
 .flip-scene { perspective: 1400px; }

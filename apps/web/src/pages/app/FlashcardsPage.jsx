@@ -35,8 +35,8 @@ export default function FlashcardsPage() {
           ) : (
             <>
               <Card className="flex flex-wrap items-center justify-between gap-5 p-6 sm:p-7">
-                <div><h2 className="text-3xl font-bold tracking-tight">{due.length ? `${due.length} thẻ đang chờ bạn` : 'Hôm nay đã ôn xong'}</h2><p className="mt-1.5 text-[15px]">{due.length ? `Khoảng ${Math.max(1, Math.ceil(Math.min(due.length, 20) / 4))} phút cho một phiên tối đa 20 thẻ.` : 'Bạn vẫn có thể luyện thêm 10 thẻ sắp đến hạn.'}</p></div>
-                {due.length ? <Button size="lg" icon={Layers} onClick={() => start()}>Bắt đầu ôn</Button> : <Button size="lg" variant="secondary" icon={Layers} onClick={startExtra}>Luyện thêm</Button>}
+                <div><h2 className="text-3xl font-extrabold tracking-tight">{due.length ? `${due.length} thẻ đang chờ bạn` : 'Hôm nay đã ôn xong'}</h2><p className="mt-1.5 text-[15px]">{due.length ? `Khoảng ${Math.max(1, Math.ceil(Math.min(due.length, 20) / 4))} phút cho một phiên tối đa 20 thẻ.` : 'Bạn vẫn có thể luyện thêm 10 thẻ sắp đến hạn.'}</p></div>
+                {due.length ? <Button size="lg" variant="success" icon={Layers} onClick={() => start()}>Bắt đầu ôn</Button> : <Button size="lg" variant="secondary" icon={Layers} onClick={startExtra}>Luyện thêm</Button>}
               </Card>
               <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
                 <StatTile icon={Sprout} label="Từ mới" value={count('new')} /><StatTile icon={CalendarCheck} tone="warning" label="Đang học" value={count('learning')} /><StatTile icon={CircleCheckBig} tone="accent" label="Đã thuộc" value={count('mastered')} />

@@ -87,7 +87,7 @@ function TextTranslator() {
   return (
     <>
       <Card className="overflow-hidden">
-        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+        <div className="flex items-center justify-between gap-2 border-b-2 border-line px-4 py-2.5">
           <div className="flex items-center gap-2 text-[15px] font-semibold text-ink">
             <span className="w-24 text-center">{names[from]}</span>
             <IconButton icon={ArrowLeftRight} label="Đổi chiều dịch" onClick={swap} className="border border-line" />
@@ -108,7 +108,7 @@ function TextTranslator() {
               <Button className="ml-auto" loading={busy && !output} disabled={!text.trim()} onClick={() => submit()}>Dịch</Button>
             </div>
           </div>
-          <div className="flex min-h-64 flex-col bg-canvas">
+          <div className="flex min-h-64 flex-col bg-sunken">
             <div aria-live="polite" className="flex-1 p-5 text-lg leading-relaxed">
               {busy && !output ? <div className="space-y-3"><Skeleton className="h-5 w-11/12" /><Skeleton className="h-5 w-3/4" />{waking && <p className="text-[15px] text-muted">{wakingHint}</p>}</div>
                 : output && output.quality !== 'none' ? <p lang={to} className="whitespace-pre-wrap font-medium text-ink">{output.result}</p>
@@ -136,7 +136,7 @@ function TextTranslator() {
       {mode === 'demo' && !text && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted">Thử một câu mẫu:</span>
-          {translationSamples[from].map((sample) => <button key={sample} type="button" onClick={() => trySample(sample)} className="rounded-control border border-line bg-surface px-3 py-2 text-left text-sm hover:border-primary hover:text-primary-ink">{sample}</button>)}
+          {translationSamples[from].map((sample) => <button key={sample} type="button" onClick={() => trySample(sample)} className="rounded-control border-2 border-line bg-surface px-3 py-2 text-left text-sm hover:border-primary hover:text-primary-ink">{sample}</button>)}
         </div>
       )}
 

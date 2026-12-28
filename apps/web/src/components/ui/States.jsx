@@ -38,7 +38,7 @@ export function EmptyState({ mood = 'think', title, description, children, class
   return (
     <div className={cn('flex flex-col items-center px-6 py-12 text-center', className)}>
       <Sticker mood={mood} animation="pop" />
-      <h2 className="mt-4 text-lg font-semibold">{title}</h2>
+      <h2 className="mt-4 text-xl font-bold">{title}</h2>
       {description && <p className="mt-1 max-w-sm text-[15px] text-muted">{description}</p>}
       {children && <div className="mt-5 flex flex-wrap justify-center gap-2">{children}</div>}
     </div>

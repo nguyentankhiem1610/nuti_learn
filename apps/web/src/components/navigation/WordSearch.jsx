@@ -49,7 +49,7 @@ export function WordSearch({ large, className, onQueryChange, query: controlled 
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         onFocus={() => setOpen(true)} onKeyDown={onKeyDown} {...(large && { style: { height: 54, fontSize: 17 } })} />
       {showList && (
-        <ul id={listId} role="listbox" aria-label="Gợi ý" className="animate-enter absolute inset-x-0 top-full z-30 mt-2 rounded-card border border-line bg-surface p-2 shadow-raised">
+        <ul id={listId} role="listbox" aria-label="Gợi ý" className="animate-enter absolute inset-x-0 top-full z-30 mt-2 rounded-card border-2 border-line bg-surface p-2 shadow-raised">
           {suggestions.map((word, index) => (
             <li key={word.id} id={`${listId}-${index}`} role="option" aria-selected={index === active}
               onPointerDown={(event) => event.preventDefault()} onClick={() => choose(word)} onPointerEnter={() => setActive(index)}

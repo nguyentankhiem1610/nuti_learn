@@ -23,18 +23,18 @@ export function Dialog({ title, description, onClose, wide, children, footer }) 
       ref={ref} aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); onClose() }}
       onMouseDown={(event) => { if (event.target === ref.current) onClose() }}
-      className={cn('m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-hidden rounded-card border border-line bg-surface p-0 text-body shadow-overlay', wide ? 'max-w-2xl' : 'max-w-md')}
+      className={cn('m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-hidden rounded-card border-2 border-line bg-surface p-0 text-body shadow-overlay', wide ? 'max-w-2xl' : 'max-w-md')}
     >
       <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
-        <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+        <header className="flex items-start justify-between gap-4 border-b-2 border-line px-5 py-4">
           <div>
-            <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+            <h2 id={titleId} className="text-xl font-bold">{title}</h2>
             {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
           </div>
           <IconButton icon={X} label="Đóng" onClick={onClose} className="-mr-2 -mt-1.5" />
         </header>
         <div className="overflow-y-auto px-5 py-5">{children}</div>
-        {footer && <footer className="flex justify-end gap-2 border-t border-line bg-canvas px-5 py-3.5">{footer}</footer>}
+        {footer && <footer className="flex justify-end gap-2 border-t-2 border-line px-5 py-4">{footer}</footer>}
       </div>
     </dialog>
   )
