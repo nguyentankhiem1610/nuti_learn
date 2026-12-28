@@ -53,7 +53,7 @@ export const courseSchema = z.object({
 export const chapterSchema = z.object({ title: text('tên chương'), courseId: text('khóa học'), position: number('Thứ tự', 1, 999) })
 export const lessonSchema = z.object({
   title: text('tên bài học'), chapterId: text('chương'), position: number('Thứ tự', 1, 999), minutes: number('Thời lượng', 1, 240),
-  summary: text('tóm tắt', 1000), tip: optional(), exerciseId: optional(80),
+  summary: text('tóm tắt', 1000), tip: optional(), exerciseId: optional(80), status: status.optional(),
   phrases: z.array(z.object({ en: z.string().trim().min(1), vi: z.string().trim().min(1, 'Mỗi mẫu câu cần dạng: câu Anh = câu Việt') })),
 })
 export const exerciseSchema = z.object({

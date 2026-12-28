@@ -49,9 +49,12 @@ export function computeStats({ activities = [], vocabulary = [], settings = {}, 
   }
 }
 
+/** Bài học soạn từ trước khi có trạng thái nháp thì không có `status`, vẫn tính là đã xuất bản. */
+export const isLive = (lesson) => lesson.status !== 'draft'
+
 export function courseProgress(courseId, lessons, lessonProgress) {
   const done = new Set(lessonProgress.map((item) => item.lessonId))
-  const list = lessons.filter((item) => item.courseId === courseId).sort((a, b) => a.position - b.position)
+  const list = lessons.filter((item) => item.courseId === courseId && isLive(item)).sort((a, b) => a.position - b.position)
   const completed = list.filter((item) => done.has(item.id)).length
   return {
     lessons: list,

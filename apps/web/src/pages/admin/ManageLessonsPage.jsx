@@ -19,11 +19,12 @@ export default function ManageLessonsPage() {
 
   return (
     <>
-      <PageHeader title="Chương và bài học" description="Soạn nội dung từng bài và sắp thứ tự trong khóa học." />
+      <PageHeader title="Chương và bài học" description="Bài thêm vào khóa đã xuất bản sẽ là bản nháp. Bấm nút tên lửa khi soạn xong để học viên thấy." />
       <Tabs label="Loại nội dung" value={tab} onChange={setTab} options={[{ value: 'lessons', label: 'Bài học' }, { value: 'chapters', label: 'Chương' }]} />
       <QueryBoundary query={combine(courses, chapters, lessons, exercises)}>
         {() => tab === 'lessons' ? (
-          <CrudSection key="lessons" name="lessons" noun="bài học" schema={lessonSchema} searchKeys={['title', 'summary']} sort={byCourse}
+          <CrudSection key="lessons" name="lessons" noun="bài học" schema={lessonSchema} publishable
+            newStatus={({ courseId }) => (courses.items.find((item) => item.id === courseId)?.status === 'published' ? 'draft' : 'published')} searchKeys={['title', 'summary']} sort={byCourse}
             filters={[{ key: 'courseId', label: 'Mọi khóa học', options: courseOptions }]}
             beforeSave={(values) => ({ ...values, courseId: chapterOf(values.chapterId).courseId })}
             fields={(active) => [

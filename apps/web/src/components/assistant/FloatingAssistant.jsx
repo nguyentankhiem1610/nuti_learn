@@ -3,9 +3,13 @@ import { assistantSuggestions, getAssistantReply } from '@nuti/shared'
 import { Send, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { cn } from '../../utils/cn.js'
 
 const SIZE = 76
 const GAP = 8
+/** Phần còn thấy khi linh vật nép vào mép màn hình. */
+const PEEK = 24
+const CONTROLS = 'button, a[href], input, select, [role="button"]'
 const STORAGE_KEY = 'nuti:assistant-position'
 
 const clamp = (value, min, max) => Math.max(min, Math.min(value, Math.max(min, max)))
@@ -24,6 +28,44 @@ function initialPosition() {
 
 function savePosition(position) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(position)) } catch { /* Tiếp tục dùng vị trí trong phiên. */ }
+}
+
+/** Linh vật có đang che một phần đáng kể của nút nào không. Thẻ lớn chỉ bị che một góc thì không tính. */
+function coversControl({ x, y }, launcher) {
+  return [...document.querySelectorAll(CONTROLS)].some((control) => {
+    if (control === launcher) return false
+    const box = control.getBoundingClientRect()
+    const width = Math.min(x + SIZE, box.right) - Math.max(x, box.left)
+    const height = Math.min(y + SIZE, box.bottom) - Math.max(y, box.top)
+    return width > 0 && height > 0 && width * height > box.width * box.height * 0.02 && box.width * box.height < 60000
+      && control.checkVisibility({ visibilityProperty: true })
+  })
+}
+
+/** Theo dõi khi cuộn, đổi cỡ cửa sổ hoặc trang thay đổi, để linh vật nép sang mép thay vì che nút. */
+function useCovering(position, launcher, enabled) {
+  const [covering, setCovering] = useState(false)
+  useEffect(() => {
+    if (!enabled) return undefined
+    let timer = null
+    const check = () => {
+      timer = null
+      setCovering(coversControl(position, launcher.current))
+    }
+    const schedule = () => { timer ??= setTimeout(check, 120) }
+    schedule()
+    const observer = new MutationObserver(schedule)
+    observer.observe(document.body, { childList: true, subtree: true })
+    window.addEventListener('scroll', schedule, { capture: true, passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      clearTimeout(timer)
+      observer.disconnect()
+      window.removeEventListener('scroll', schedule, { capture: true })
+      window.removeEventListener('resize', schedule)
+    }
+  }, [position, launcher, enabled])
+  return enabled && covering
 }
 
 function panelBounds(position, viewport) {
@@ -58,6 +100,7 @@ export function FloatingAssistant() {
   const [position, setPosition] = useState(initialPosition)
   const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }))
   const [open, setOpen] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [messages, setMessages] = useState([{ role: 'assistant', text: 'Chào bạn! Mình giúp bạn tra từ và luyện tiếng Anh nhé.' }])
@@ -107,13 +150,17 @@ export function FloatingAssistant() {
     if (!current || current.id !== event.pointerId) return
     const dx = event.clientX - current.x
     const dy = event.clientY - current.y
-    if (Math.hypot(dx, dy) > 5) moved.current = true
+    if (Math.hypot(dx, dy) > 5 && !moved.current) {
+      moved.current = true
+      setDragging(true)
+    }
     if (moved.current) moveTo({ x: current.origin.x + dx, y: current.origin.y + dy })
   }
 
   const pointerEnd = (event) => {
     if (drag.current?.id !== event.pointerId) return
     drag.current = null
+    setDragging(false)
     if (moved.current) savePosition(positionRef.current)
   }
 
@@ -146,6 +193,8 @@ export function FloatingAssistant() {
   }
 
   const { hideLauncher, ...bounds } = panelBounds(position, viewport)
+  const tucked = useCovering(position, launcher, !open && !dragging)
+  const tuckedLeft = position.x + SIZE / 2 < viewport.width / 2 ? PEEK - SIZE : viewport.width - PEEK
 
   return (
     <>
@@ -190,8 +239,8 @@ export function FloatingAssistant() {
           if (open) close()
           else setOpen(true)
         }}
-        className="fixed z-[61] touch-none select-none rounded-full cursor-grab active:cursor-grabbing"
-        style={{ left: position.x, top: position.y, width: SIZE, height: SIZE }}
+        className={cn('fixed z-[61] touch-none select-none rounded-full cursor-grab active:cursor-grabbing', !dragging && 'transition-[left] duration-200')}
+        style={{ left: tucked ? tuckedLeft : position.x, top: position.y, width: SIZE, height: SIZE }}
       >
         <img src={`${import.meta.env.BASE_URL}nuti-assistant.png`} alt="" draggable={false} className="pointer-events-none size-full object-contain drop-shadow-lg" />
       </button>}

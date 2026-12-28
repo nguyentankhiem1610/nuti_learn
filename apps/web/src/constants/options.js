@@ -22,4 +22,5 @@ export const folderColors = [
 export const contentStatusMeta = {
   draft: { label: 'Bản nháp', tone: 'warning' }, published: { label: 'Đã xuất bản', tone: 'accent' },
 }
+export const publishedMessage = ({ exercises }) => (exercises ? `Đã xuất bản, kèm ${exercises} bộ bài tập` : 'Đã xuất bản')
 export const labelOf = (options, value) => options.find((option) => option.value === value)?.label ?? value

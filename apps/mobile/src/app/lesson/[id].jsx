@@ -1,4 +1,4 @@
-import { useCollection, useCourse, useNuti } from '@nuti/shared/react'
+import { useCollection, useCourse, useExercises, useNuti } from '@nuti/shared/react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Lightbulb, SquareCheckBig, Volume2 } from 'lucide-react-native'
 import { View } from 'react-native'
@@ -13,6 +13,8 @@ export default function LessonScreen() {
   const { study } = useNuti()
   const lesson = useCollection('lessons').items.find((item) => item.id === id)
   const { query, course, progress, doneIds } = useCourse(lesson?.courseId)
+  const exercises = useExercises()
+  const hasExercise = Boolean(lesson?.exerciseId) && exercises.find(lesson.exerciseId).questions.length > 0
   const { colors } = useTheme()
   const { busy, run } = useAction()
   const router = useRouter()
@@ -26,7 +28,7 @@ export default function LessonScreen() {
     goNext()
   }
   return (
-    <Screen footer={course && <Row gap={10}>{Boolean(lesson.exerciseId) && <Button variant="secondary" icon={SquareCheckBig} title="Bài tập" onPress={() => router.push(`/exercises/${lesson.exerciseId}`)} />}<Button variant="success" style={{ flex: 1 }} loading={busy} title={done ? (next ? 'Bài tiếp theo' : 'Xong') : 'Hoàn thành'} onPress={complete} /></Row>}>
+    <Screen footer={course && <Row gap={10}>{hasExercise && <Button variant="secondary" icon={SquareCheckBig} title="Bài tập" onPress={() => router.push(`/exercises/${lesson.exerciseId}`)} />}<Button variant="success" style={{ flex: 1 }} loading={busy} title={done ? (next ? 'Bài tiếp theo' : 'Xong') : 'Hoàn thành'} onPress={complete} /></Row>}>
       <QueryBoundary query={query}>
         {() => !course ? <EmptyState title="Không tìm thấy bài học" /> : (
           <>

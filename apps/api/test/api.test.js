@@ -683,3 +683,48 @@ test('Việt → Anh: dùng từ điển trên máy, bản đã duyệt đứng 
   await nuti.reconnect({ force: true })
   assert.deepEqual([(await vi('đăng nhâp')).result, (await vi('đăng nhâp')).understood], ['sign in', 'đăng nhập'])
 })
+
+test('bài nháp trong khóa đã xuất bản, bài tập đi kèm, và quên mật khẩu khi chưa có email', async (t) => {
+  const db = createMemoryMongoDb()
+  await ensureIndexes(db)
+  const server = createServer(createApiHandler({ db, jwtSecret: 'test-secret-test-secret-test-secret', adminEmail: 'admin@example.com' }))
+  await new Promise((resolve) => { server.listen(0, resolve) })
+  t.after(() => server.close())
+  const apiUrl = `http://localhost:${server.address().port}`
+  const signUp = async (email) => {
+    const nuti = createNuti({ storage: memoryStorage(), apiUrl })
+    await nuti.auth.signUp({ name: 'Người thử', email, password: 'mat-khau-1' })
+    return nuti
+  }
+  const admin = await signUp('admin@example.com')
+  const learner = await signUp('hocvien@example.com')
+  const { courses, lessons, exercises, questions } = admin.collections
+
+  await courses.create({ id: 'c1', title: 'Khóa', status: 'draft' })
+  await exercises.create({ id: 'e1', title: 'Có câu hỏi', status: 'draft' })
+  await exercises.create({ id: 'e2', title: 'Chưa có câu hỏi', status: 'draft' })
+  await questions.create({ id: 'q1', exerciseId: 'e1', answer: 'a' })
+  // Bài cũ không có trạng thái thì học viên vẫn phải thấy.
+  await lessons.create({ id: 'cu', courseId: 'c1', exerciseId: 'e1', title: 'Bài cũ', position: 1, phrases: [] })
+  await lessons.create({ id: 'rong', courseId: 'c1', exerciseId: 'e2', title: 'Bài thiếu câu hỏi', position: 2, phrases: [] })
+  await lessons.create({ id: 'nhap', courseId: 'c1', title: 'Bài nháp', status: 'draft', position: 3, phrases: [{ en: 'Secret line.', vi: 'Câu bí mật.' }] })
+
+  assert.deepEqual(await admin.content.setStatus('courses', courses.getSnapshot().items[0], 'published'), { exercises: 1 })
+  const statuses = Object.fromEntries(exercises.getSnapshot().items.map((item) => [item.id, item.status]))
+  assert.deepEqual(statuses, { e1: 'published', e2: 'draft' })
+
+  const seen = async () => {
+    await learner.collections.lessons.load()
+    return learner.collections.lessons.getSnapshot().items.map((item) => item.id).sort()
+  }
+  assert.deepEqual(await seen(), ['cu', 'rong'])
+  assert.doesNotMatch((await learner.translate({ text: 'Secret line.', from: 'en', to: 'vi' })).result ?? '', /bí mật/)
+  await admin.content.setStatus('lessons', lessons.getSnapshot().items.find((item) => item.id === 'nhap'), 'published')
+  assert.deepEqual(await seen(), ['cu', 'nhap', 'rong'])
+
+  t.mock.method(console, 'log', () => {})
+  for (const email of ['hocvien@example.com', 'khong-co@example.com']) {
+    await assert.rejects(learner.auth.requestPasswordReset(email), (error) => error.status === 503 && /chưa gửi được email/.test(error.message))
+  }
+  assert.equal((await fetch(`${apiUrl}/api/collections/%E0%A4%A`)).status, 400)
+})

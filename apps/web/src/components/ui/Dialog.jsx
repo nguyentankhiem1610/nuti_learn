@@ -4,10 +4,15 @@ import { useAction } from '../../hooks/useAction.js'
 import { cn } from '../../utils/cn.js'
 import { Button, IconButton } from './Button.jsx'
 
-/** Dùng thẻ dialog gốc: trình duyệt tự giữ tiêu điểm và đóng bằng phím Esc. */
+/**
+ * Dùng thẻ dialog gốc để trình duyệt tự giữ tiêu điểm.
+ * Đã gõ hay chọn gì trong khung thì bấm ra ngoài hoặc phím Esc không đóng nữa, để không mất nội dung.
+ */
 export function Dialog({ title, description, onClose, wide, children, footer }) {
   const ref = useRef(null)
+  const edited = useRef(false)
   const titleId = useId()
+  const dismiss = () => { if (!edited.current) onClose() }
   useEffect(() => {
     const dialog = ref.current
     dialog.showModal()
@@ -21,8 +26,10 @@ export function Dialog({ title, description, onClose, wide, children, footer }) 
   return (
     <dialog
       ref={ref} aria-labelledby={titleId}
-      onCancel={(event) => { event.preventDefault(); onClose() }}
-      onMouseDown={(event) => { if (event.target === ref.current) onClose() }}
+      onInput={() => { edited.current = true }}
+      onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); dismiss() } }}
+      onCancel={(event) => { event.preventDefault(); dismiss() }}
+      onMouseDown={(event) => { if (event.target === ref.current) dismiss() }}
       className={cn('m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-hidden rounded-card border-2 border-line bg-surface p-0 text-body shadow-overlay', wide ? 'max-w-2xl' : 'max-w-md')}
     >
       <div className="flex max-h-[calc(100dvh-2rem)] flex-col">

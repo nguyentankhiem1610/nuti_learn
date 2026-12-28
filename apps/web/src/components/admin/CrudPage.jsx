@@ -2,7 +2,7 @@ import { matches } from '@nuti/shared'
 import { combine, useCollection, useNuti } from '@nuti/shared/react'
 import { ChevronLeft, ChevronRight, CloudOff, Pencil, Plus, Rocket, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { contentStatusMeta } from '../../constants/options.js'
+import { contentStatusMeta, publishedMessage } from '../../constants/options.js'
 import { useAction } from '../../hooks/useAction.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, QueryBoundary, SearchInput, Select } from '../ui/index.js'
@@ -10,14 +10,17 @@ import { EntityDialog } from './EntityDialog.jsx'
 
 const PAGE_SIZE = 10
 
+/** Bài học cũ chưa có trạng thái thì học viên vẫn đang thấy, nên hiện là đã xuất bản. */
+export const statusOf = (item) => item.status ?? 'published'
 export const StatusBadge = ({ status }) => <Badge tone={contentStatusMeta[status]?.tone}>{contentStatusMeta[status]?.label ?? status}</Badge>
 
 /**
  * Bảng quản lý dùng chung: tìm, lọc, phân trang, thêm, sửa, xóa, xuất bản.
  * columns: [{ label, render, className }], cột đầu là tên mục.
  * filters: [{ key, label, options, test? }].
+ * newStatus: trạng thái của mục mới thêm, mặc định là bản nháp.
  */
-export function CrudSection({ name, noun, fields, schema, columns, searchKeys, filters = [], defaults, beforeSave = (values) => values, publishable, canCreate = true, canRemove = true, removeNote, sort, heading }) {
+export function CrudSection({ name, noun, fields, schema, columns, searchKeys, filters = [], defaults, beforeSave = (values) => values, publishable, newStatus = () => 'draft', canCreate = true, canRemove = true, removeNote, sort, heading }) {
   const query = useCollection(name)
   const { content } = useNuti()
   const { busy, run } = useAction()
@@ -26,7 +29,7 @@ export function CrudSection({ name, noun, fields, schema, columns, searchKeys, f
   const [page, setPage] = useState(0)
   const [modal, setModal] = useState(null)
 
-  const allFilters = publishable ? [...filters, { key: 'status', label: 'Mọi trạng thái', options: Object.entries(contentStatusMeta).map(([value, { label }]) => ({ value, label })) }] : filters
+  const allFilters = publishable ? [...filters, { key: 'status', label: 'Mọi trạng thái', test: (item, value) => statusOf(item) === value, options: Object.entries(contentStatusMeta).map(([value, { label }]) => ({ value, label })) }] : filters
   const rows = query.items.filter((item) =>
     matches(search, ...searchKeys.map((key) => [item[key]].flat().join(' ')))
     && allFilters.every(({ key, test = (entry, value) => entry[key] === value }) => !active[key] || test(item, active[key])))
@@ -38,7 +41,7 @@ export function CrudSection({ name, noun, fields, schema, columns, searchKeys, f
   const save = (values) => {
     const data = beforeSave(values, modal.item)
     if (modal.item) return query.collection.update(modal.item.id, { ...data, ...(publishable && { updatedAt: new Date().toISOString() }) })
-    return query.collection.create({ ...defaults, ...(publishable && { status: 'draft', updatedAt: new Date().toISOString() }), ...data })
+    return query.collection.create({ ...defaults, ...(publishable && { status: newStatus(data), updatedAt: new Date().toISOString() }), ...data })
   }
   const formFields = typeof fields === 'function' ? fields(active) : fields
   const formSchema = publishable ? schema.omit({ status: true }) : schema
@@ -65,9 +68,9 @@ export function CrudSection({ name, noun, fields, schema, columns, searchKeys, f
                   {visible.map((item) => (
                     <tr key={item.id} className="hover:bg-sunken">
                       {columns.map((column, index) => <td key={column.label} className={`px-5 py-3.5 ${index ? '' : 'min-w-52 font-semibold text-ink'} ${column.className ?? ''}`}>{column.render(item)}</td>)}
-                      {publishable && <td className="px-5 py-3.5"><StatusBadge status={item.status} /></td>}
+                      {publishable && <td className="px-5 py-3.5"><StatusBadge status={statusOf(item)} /></td>}
                       <td className="px-3 py-2"><div className="flex justify-end">
-                        {publishable && <IconButton disabled={busy} icon={item.status === 'published' ? CloudOff : Rocket} label={item.status === 'published' ? 'Gỡ về bản nháp' : 'Xuất bản'} onClick={() => run(() => content.setStatus(name, item, item.status === 'published' ? 'draft' : 'published'), item.status === 'published' ? 'Đã gỡ về bản nháp' : 'Đã xuất bản')} />}
+                        {publishable && <IconButton disabled={busy} icon={statusOf(item) === 'published' ? CloudOff : Rocket} label={statusOf(item) === 'published' ? 'Gỡ về bản nháp' : 'Xuất bản'} onClick={() => run(() => content.setStatus(name, item, statusOf(item) === 'published' ? 'draft' : 'published'), statusOf(item) === 'published' ? 'Đã gỡ về bản nháp' : publishedMessage)} />}
                         <IconButton icon={Pencil} label="Sửa" onClick={() => setModal({ type: 'form', item })} />
                         {(typeof canRemove === 'function' ? canRemove(item) : canRemove) && <IconButton icon={Trash2} label="Xóa" onClick={() => setModal({ type: 'delete', item })} />}
                       </div></td>

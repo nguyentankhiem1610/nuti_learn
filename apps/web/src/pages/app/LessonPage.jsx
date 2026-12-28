@@ -1,4 +1,4 @@
-import { useNuti } from '@nuti/shared/react'
+import { useExercises, useNuti } from '@nuti/shared/react'
 import { ArrowLeft, ArrowRight, Check, Clock, Lightbulb, SquareCheckBig } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Curriculum } from '../../components/learning/Curriculum.jsx'
@@ -11,6 +11,7 @@ export default function LessonPage() {
   const { courseId, lessonId } = useParams()
   const { study } = useNuti()
   const { query, course, chapters, progress, doneIds } = useCourse(courseId)
+  const exercises = useExercises()
   const { busy, run } = useAction()
   const navigate = useNavigate()
   const index = progress.lessons.findIndex((item) => item.id === lessonId)
@@ -23,6 +24,8 @@ export default function LessonPage() {
         if (!course || !lesson) return <EmptyState title="Không tìm thấy bài học"><Button to="/app/courses">Về danh sách khóa học</Button></EmptyState>
         const done = doneIds.has(lesson.id)
         const next = progress.lessons[index + 1]
+        // Bộ bài còn là bản nháp hoặc chưa có câu hỏi thì không mời vào làm.
+        const hasExercise = Boolean(lesson.exerciseId) && exercises.find(lesson.exerciseId).questions.length > 0
         const goNext = () => navigate(next ? `/app/courses/${course.id}/lessons/${next.id}` : `/app/courses/${course.id}`)
         const complete = async () => {
           if ((await run(() => study.completeLesson(lesson), 'Đã hoàn thành bài học, +30 XP')).ok) goNext()
@@ -40,7 +43,7 @@ export default function LessonPage() {
                 ))}</ul></section>}
                 {lesson.tip && <div className="mt-6 flex gap-3 rounded-control bg-warning-soft p-4 text-[15px] text-warning-ink"><Lightbulb className="size-5 shrink-0" aria-hidden /><p><strong>Mẹo:</strong> {lesson.tip}</p></div>}
                 <div className="mt-8 flex flex-wrap justify-between gap-3 border-t-2 border-line pt-6">
-                  {lesson.exerciseId ? <Button to={`/app/exercises/${lesson.exerciseId}`} variant="secondary" icon={SquareCheckBig}>Làm bài tập</Button> : <span />}
+                  {hasExercise ? <Button to={`/app/exercises/${lesson.exerciseId}`} state={{ lesson: `/app/courses/${course.id}/lessons/${lesson.id}` }} variant="secondary" icon={SquareCheckBig}>Làm bài tập</Button> : <span />}
                   {done ? <Button iconEnd={ArrowRight} onClick={goNext}>{next ? 'Bài tiếp theo' : 'Về khóa học'}</Button> : <Button variant="success" icon={Check} loading={busy} onClick={complete}>{next ? 'Hoàn thành và học tiếp' : 'Hoàn thành khóa học'}</Button>}
                 </div>
               </Card>
