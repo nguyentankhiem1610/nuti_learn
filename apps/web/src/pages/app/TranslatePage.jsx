@@ -49,9 +49,9 @@ function TextTranslator() {
     const target = language === 'en' ? 'vi' : 'en'
     const { ok, result } = await run(() => translate({ text: source, from: language, to: target }))
     if (!ok || turn !== latest.current) return undefined
-    setOutput({ ...result, entryId: null, sourceText: source.trim() })
+    setOutput({ ...result, entryId: result.historyId ?? null, sourceText: source.trim() })
     // Mất mạng thì không ghi được lịch sử lên máy chủ.
-    if (result.quality !== 'full' || result.offline) return undefined
+    if (result.quality !== 'full' || result.offline || result.historyId) return undefined
     const { ok: stored, result: entry } = await run(() => study.saveTranslation({ from: language, to: target, source: source.trim(), result: result.result }))
     if (stored && turn === latest.current) setOutput((current) => ({ ...current, entryId: entry.id }))
     return undefined
@@ -114,6 +114,12 @@ function TextTranslator() {
                 : output && output.quality !== 'none' ? <p lang={to} className="whitespace-pre-wrap font-medium text-ink">{output.result}</p>
                   : !output && <p className="text-muted">Bản dịch sẽ hiện ở đây</p>}
               {source && <Badge tone={source.tone} className="mt-3">{source.label}</Badge>}
+              {(output?.understood || output?.others?.length > 0) && (
+                <div className="mt-3 text-[15px] text-muted">
+                  {output.understood && <p>Hiểu là <strong lang="vi" className="font-semibold text-ink">{output.understood}</strong></p>}
+                  {output.others.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-2">Hay bạn muốn dịch: {output.others.map((other) => <button key={other} type="button" lang="vi" onClick={() => { setText(other); setOutput(null); submit(other) }} className="rounded-control border border-line bg-surface px-3 py-1.5 font-medium text-primary-ink hover:border-primary">{other}</button>)}</div>}
+                </div>
+              )}
               {output?.offline && <p className="mt-3 text-[15px] text-muted">{offlineHint}</p>}
               {output?.missing.length > 0 && (
                 <div className="mt-3 flex gap-3 rounded-control bg-warning-soft p-3.5 text-[15px] text-warning-ink">
@@ -140,8 +146,8 @@ function TextTranslator() {
         </div>
       )}
 
-      {output?.entries?.length > 0 && <DictionaryEntries className="mt-6" word={output.sourceText} {...output} />}
-      {reporting && output && <ReportDialog text={output.sourceText} result={output.result} from={from} onClose={() => setReporting(false)} />}
+      {output?.entries?.length > 0 && <DictionaryEntries className="mt-6" lang={from} word={output.understood ?? output.sourceText} {...output} />}
+      {reporting && output && <ReportDialog text={output.understood ?? output.sourceText} result={output.result} from={from} onClose={() => setReporting(false)} />}
 
       {output && output.quality !== 'none' && (
         <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">

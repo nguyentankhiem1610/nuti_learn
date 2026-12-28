@@ -46,7 +46,7 @@ Sáu dạng bài: trắc nghiệm, điền từ, nối từ, sắp xếp câu, n
 ### Từ điển
 
 - Tra bằng tiếng Anh hoặc tiếng Việt, nghe phát âm. Các từ do Nuti biên soạn có thêm phiên âm, ví dụ, từ đồng nghĩa và trái nghĩa.
-- Từ điển Anh – Việt vẫn tra được khi mất mạng.
+- Tra trong hơn 117 nghìn từ Anh – Việt và hàng chục nghìn từ Việt – Anh, kể cả khi mất mạng.
 
 ![Trang chi tiết của từ resilient](docs/images/tu-dien.png)
 

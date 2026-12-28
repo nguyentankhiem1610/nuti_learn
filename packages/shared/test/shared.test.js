@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { deflateRawSync } from 'node:zlib'
 import * as data from '../src/data/index.js'
 import {
-  buildQueue, cardStatus, computeStats, createNuti, explainGrammar, grade, isNewerVersion, orderingTokens, schedule, searchWords,
+  accentDistance, buildQueue, cardStatus, computeStats, createNuti, explainGrammar, grade, isNewerVersion, openDictionary, orderingTokens, packDictionary, schedule, searchWords,
 } from '../src/index.js'
 
 const memoryStorage = () => {
@@ -176,4 +177,36 @@ test('chỉ báo cập nhật khi phiên bản trên GitHub mới hơn', () => {
   assert.equal(isNewerVersion('1.0.1', '1.0.1'), false)
   assert.equal(isNewerVersion('1.0.9', '1.1.0'), false)
   assert.equal(isNewerVersion(undefined, '1.0.0'), false)
+})
+
+test('dấu tiếng Việt: chấp nhận gõ thiếu, không lẫn sang từ khác', () => {
+  assert.equal(accentDistance('hoà bình', 'hòa bình'), 0)
+  assert.ok(accentDistance('đăng nhâp', 'đăng nhập') < accentDistance('dang nhap', 'đăng nhập'))
+  assert.ok(accentDistance('đằng nhập', 'đăng nhập') < Infinity)
+  assert.equal(accentDistance('bán', 'bạn'), Infinity)
+  assert.equal(accentDistance('đằng nhấp', 'đăng nhập'), Infinity)
+})
+
+test('tìm trong bộ từ điển lớn: từ thông dụng trước, chia trang không sót không lặp', async () => {
+  const words = ['app', 'appal', 'apple', 'Apple', 'zoo', '1st', ...Array.from({ length: 500 }, (_, index) => `appx${index}`)]
+  const packed = packDictionary(words.map((word) => ({ _id: word, entries: [{ pos: word === 'zoo' ? 'noun' : 'verb', meanings: ['x'] }] })), deflateRawSync, { popular: ['apple'], blockSize: 700 })
+  const dictionary = await openDictionary((offset, length) => packed.subarray(offset, offset + length))
+  assert.equal(dictionary.total, words.length)
+  assert.deepEqual((await dictionary.search('app', { limit: 3 })).items.map((entry) => entry._id), ['app', 'apple', 'appal'])
+
+  const collect = async (query, options) => {
+    const found = []
+    let cursor = null
+    do {
+      const page = await dictionary.search(query, { limit: 7, cursor, ...options })
+      found.push(...page.items.map((entry) => entry._id))
+      cursor = page.next
+    } while (cursor)
+    return found
+  }
+  const app = await collect('app')
+  assert.deepEqual([app.length, new Set(app).size], [504, 504])
+  assert.equal((await collect('')).length, 505)
+  assert.deepEqual(await collect('', { accept: (entry) => entry.entries[0].pos === 'noun' }), ['zoo'])
+  assert.deepEqual(await collect('khongco'), [])
 })

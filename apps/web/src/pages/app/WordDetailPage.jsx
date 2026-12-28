@@ -1,8 +1,9 @@
-import { partsOfSpeech, relatedWords } from '@nuti/shared'
-import { combine, usePublished } from '@nuti/shared/react'
+import { offlineEmpty, partsOfSpeech, relatedWords } from '@nuti/shared'
+import { combine, useLookup, usePublished } from '@nuti/shared/react'
 import { ArrowLeft, Bookmark, BookmarkCheck } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
-import { Badge, Button, Card, EmptyState, QueryBoundary, SpeakButton } from '../../components/ui/index.js'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { DictionaryEntries } from '../../components/learning/DictionaryEntries.jsx'
+import { Badge, Button, Card, EmptyState, QueryBoundary, Skeleton, SpeakButton } from '../../components/ui/index.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { useSaveWord } from '../../hooks/useSaveWord.js'
 
@@ -22,17 +23,32 @@ function WordChips({ title, items, words }) {
   )
 }
 
+/** Từ chỉ có trong bộ từ điển lớn: hiện các nghĩa, không có ví dụ hay cấp độ. */
+function DictionaryWord({ word, from }) {
+  const found = useLookup(word, from, 0)
+  if (!found) return <Skeleton className="h-60" />
+  return (
+    <>
+      <Button to="/app/dictionary" variant="ghost" size="sm" icon={ArrowLeft} className="-ml-3 mb-4">Từ điển</Button>
+      {found.entries.length
+        ? <DictionaryEntries {...found} lang={from} word={found.understood ?? word} />
+        : <EmptyState title={`Chưa có mục từ “${word}”`} description={found.offline ? offlineEmpty(found) : 'Từ này chưa có trong từ điển Nuti.'} />}
+    </>
+  )
+}
+
 export default function WordDetailPage() {
   const { word: slug } = useParams()
+  const from = useSearchParams()[0].get('from') === 'vi' ? 'vi' : 'en'
   const words = usePublished('words')
   const { busy, isSaved, save } = useSaveWord()
-  const word = words.items.find((item) => item.word.toLowerCase() === slug.toLowerCase())
-  usePageTitle(word?.word ?? 'Từ điển')
+  const word = from === 'en' && words.items.find((item) => item.word.toLowerCase() === slug.toLowerCase())
+  usePageTitle(word ? word.word : slug)
 
   return (
     <QueryBoundary query={combine(words)}>
       {() => {
-        if (!word) return <EmptyState title={`Chưa có mục từ “${slug}”`} description="Từ này chưa có trong từ điển Nuti."><Button to="/app/dictionary">Về từ điển</Button></EmptyState>
+        if (!word) return <DictionaryWord key={`${from}:${slug}`} word={slug} from={from} />
         const saved = isSaved(word)
         const related = relatedWords(words.items, word)
         return (

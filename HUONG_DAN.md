@@ -23,7 +23,7 @@ Expo Go phải hỗ trợ Expo SDK 58. Nếu không, hoặc khi cần thử đ�
 | `npm run seed` | Tạo chỉ mục (indexes) và nạp dữ liệu học mẫu vào MongoDB |
 | `npm run lessons` | Thêm khóa "Tiếng Anh cho người mới bắt đầu" vào MongoDB, không đụng tới dữ liệu đã có |
 | `npm run dictionary` | Nạp từ điển Anh – Việt (`apps/api/data`) vào MongoDB |
-| `npm run dictionary:offline` | Đóng gói lại từ điển dùng khi mất mạng, chỉ cần khi `apps/api/data` thay đổi |
+| `npm run dictionary:offline` | Đóng gói lại hai bộ từ điển nằm trên máy người dùng, chỉ cần khi `apps/api/data` thay đổi |
 | `npm run make-admin -- <email>` | Cấp quyền quản trị viên (`admin`) cho tài khoản theo email |
 | `npm run web:build` | Đóng gói web vào `apps/web/dist` |
 | `npm test` | Kiểm tra logic dùng chung và luồng tích hợp MongoDB API |
@@ -77,9 +77,13 @@ Chạy máy chủ trong [server/](server/README.md) rồi đặt `VITE_TRANSLATE
 
 ### Từ điển, bản dịch dùng chung và báo dịch sai
 
-Khi có API, mỗi lần dịch sẽ tra theo thứ tự: bản đã duyệt, từ điển, bản máy dịch đã lưu, rồi mới gọi máy chủ dịch.
+Khi có API, mỗi lần dịch sẽ tra theo thứ tự: bản đã duyệt, từ điển, bản máy dịch đã lưu cho mọi người, lịch sử dịch của chính người đó, rồi mới gọi máy chủ dịch.
 
-- Mất mạng thì tra từ điển nén trên máy (`packages/assets/data/en-vi.db`, 3,4 MB): app mobile đóng sẵn trong bản cài, web và bản .exe tải một lần sau khi đăng nhập. Bản đã duyệt (chỉ từ và cụm ngắn) được cập nhật về máy khi có mạng. Web mở được khi mất mạng nhờ `sw.js`, tạo lúc build từ `apps/web/sw.template.js`.
+- Chiều Việt → Anh luôn tra `packages/assets/data/vi-en.db` ngay trên máy người dùng, không cần nạp vào MongoDB. Gõ thiếu dấu như "đăng nhâp" vẫn tra được, và màn hình ghi rõ đã hiểu là từ nào. Từ không chắc thì để máy chủ dịch làm.
+- Trang Từ điển và ô Tra từ nhanh tìm trong hai bộ từ điển trên máy, từ do quản trị viên soạn đứng trước.
+- Câu dài chỉ được lấy lại từ lịch sử của chính người đã dịch. Muốn máy dịch lại thì xóa câu đó khỏi lịch sử.
+- `/api/health` trả về `translator: false` nghĩa là API chưa biết địa chỉ máy chủ dịch (`TRANSLATE_URL` hoặc `VITE_TRANSLATE_URL`), nên từ mới không được lưu lại.
+- Mất mạng thì chiều Anh → Việt tra `packages/assets/data/en-vi.db`. App mobile đóng sẵn cả hai bộ trong bản cài, web và bản .exe tải một lần sau khi đăng nhập. Bản đã duyệt (chỉ từ và cụm ngắn) được cập nhật về máy khi có mạng. Web mở được khi mất mạng nhờ `sw.js`, tạo lúc build từ `apps/web/sw.template.js`.
 - `npm run dictionary` nạp từ điển vào tập `dictionary`. Chạy lại vẫn an toàn. Nguồn và giấy phép nằm trong [apps/api/data/README.md](apps/api/data/README.md).
 - Từ và cụm từ tối đa 5 từ mà từ điển chưa có thì được lưu vào `translation_memory`. Câu dài, số, email và cụm có chữ hoa ở giữa (thường là tên riêng) không được lưu. API tự hỏi máy chủ dịch để lấy bản dịch, không nhận bản dịch do ứng dụng gửi lên.
 - API lấy địa chỉ máy chủ dịch từ `TRANSLATE_URL`, không có thì dùng `VITE_TRANSLATE_URL`. Thiếu cả hai thì vẫn dịch được nhưng không lưu từ mới.

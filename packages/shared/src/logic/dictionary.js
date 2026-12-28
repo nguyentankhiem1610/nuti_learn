@@ -4,6 +4,9 @@ export const partsOfSpeech = {
   noun: 'danh từ', verb: 'động từ', adjective: 'tính từ', adverb: 'trạng từ', 'phrasal verb': 'cụm động từ',
 }
 
+/** Tên từ loại trong bộ từ điển lớn, ứng với bộ lọc của trang Từ điển. */
+export const dictionaryClass = (pos) => ({ adjective: 'adj', adverb: 'adv' }[pos] ?? pos)
+
 /** Từ bắt đầu bằng cụm tìm kiếm xếp trước, sau đó đến nghĩa tiếng Việt. */
 export function searchWords(words, query, { pos, level, topic } = {}) {
   const needle = fold(query)

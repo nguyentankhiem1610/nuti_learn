@@ -2,6 +2,9 @@
 export const fold = (value = '') =>
   value.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim()
 
+/** Có chữ hay dấu riêng của tiếng Việt không. */
+export const hasAccent = (value = '') => /[đ\u0300-\u036f]/i.test(value.normalize('NFD'))
+
 export const slugify = (value) => fold(value).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 export const matches = (query, ...fields) => {
