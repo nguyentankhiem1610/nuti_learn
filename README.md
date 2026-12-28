@@ -21,6 +21,7 @@ Expo Go phải hỗ trợ Expo SDK 58. Nếu không, hoặc khi cần thử đ�
 | `npm run api` | Chạy máy chủ REST API kết nối MongoDB (tự khởi động lại khi sửa mã) |
 | `npm run api:start` | Chạy máy chủ REST API ở chế độ vận hành |
 | `npm run seed` | Tạo chỉ mục (indexes) và nạp dữ liệu học mẫu vào MongoDB |
+| `npm run lessons` | Thêm khóa "Tiếng Anh cho người mới bắt đầu" vào MongoDB, không đụng tới dữ liệu đã có |
 | `npm run dictionary` | Nạp từ điển Anh – Việt (`apps/api/data`) vào MongoDB |
 | `npm run dictionary:offline` | Đóng gói lại từ điển dùng khi mất mạng, chỉ cần khi `apps/api/data` thay đổi |
 | `npm run make-admin -- <email>` | Cấp quyền quản trị viên (`admin`) cho tài khoản theo email |
