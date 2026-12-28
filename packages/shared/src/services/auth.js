@@ -3,6 +3,13 @@ import { slugify } from '../utils/text.js'
 
 const DEMO_SESSION_KEY = 'nuti:v1:session'
 const MONGO_SESSION_KEY = 'nuti:v1:mongo_session'
+const OAUTH_SECRET_KEY = 'nuti:v1:oauth_secret'
+
+const oauthErrors = {
+  cancelled: 'Bạn đã hủy đăng nhập.',
+  expired: 'Lượt đăng nhập này đã hết hạn. Hãy bấm đăng nhập lại.',
+  failed: 'Chưa đăng nhập được. Hãy thử lại sau ít phút.',
+}
 
 function createAuthState() {
   const listeners = new Set()
@@ -49,6 +56,7 @@ export function createDemoAuth({ storage, onUserChange }) {
     signUp: ({ name, email }) => apply({ id: `local-${slugify(email)}`, name, email, role: 'learner' }),
     signInDemo: (role = 'learner') => apply(role === 'admin' ? demoAdmin : demoUser),
     signOut: () => apply(null),
+    listProviders: async () => [],
     updateName: (name) => apply({ ...store.getSnapshot().user, name }),
     async requestPasswordReset() {},
     async updatePassword() {
@@ -61,6 +69,7 @@ export function createDemoAuth({ storage, onUserChange }) {
 export function createMongoAuth({ storage, api, onUserChange, getInitialResetToken, clearInitialResetToken }) {
   const store = createAuthState()
   let current = 0
+  let finishing = { code: null, result: null }
 
   const apply = async (session) => {
     const turn = ++current
@@ -149,6 +158,36 @@ export function createMongoAuth({ storage, api, onUserChange, getInitialResetTok
       if (data.token && data.user) await apply(data)
       return { needsConfirmation: Boolean(data.needsConfirmation) }
     },
+    /** Các cách đăng nhập khác mà máy chủ đã bật: 'google', 'facebook'. Không hỏi được thì coi như không có. */
+    listProviders: () => api.request('/api/auth/providers', { skipAuthHandler: true, timeout: 8000 })
+      .then((data) => data?.providers ?? [], () => []),
+    /** Trả về địa chỉ cần mở để đăng nhập. `client` là 'web', 'mobile' hoặc 'desktop'. */
+    async startOAuth(provider, client) {
+      const { url, secret } = await api.request('/api/auth/oauth/start', { method: 'POST', body: { provider, client }, skipAuthHandler: true })
+      await storage.setItem(OAUTH_SECRET_KEY, secret)
+      return url
+    },
+    /**
+     * Gọi khi người dùng quay lại từ Google hoặc Facebook. Trả về { confirm } nếu email đã có tài khoản
+     * và cần xác nhận bằng confirmOAuth. Gọi lại với cùng mã thì dùng chung một kết quả.
+     */
+    finishOAuth({ code, error }) {
+      if (!code) return Promise.reject(new Error(oauthErrors[error] ?? oauthErrors.failed))
+      if (finishing.code !== code) {
+        const result = (async () => {
+          const secret = await storage.getItem(OAUTH_SECRET_KEY)
+          await storage.removeItem(OAUTH_SECRET_KEY)
+          const data = await api.request('/api/auth/oauth/finish', { method: 'POST', body: { code, secret }, skipAuthHandler: true })
+          return data.confirm ? { confirm: data.confirm } : { user: await apply(data) }
+        })()
+        finishing = { code, result }
+      }
+      return finishing.result
+    },
+    /** `reset` bỏ mật khẩu và các cách đăng nhập cũ, chỉ dùng được khi confirm.canReset. */
+    async confirmOAuth({ ticket, password, reset }) {
+      return { user: await apply(await api.request('/api/auth/oauth/confirm', { method: 'POST', body: { ticket, password, reset }, skipAuthHandler: true })) }
+    },
     async signOut() {
       await api.request('/api/auth/logout', { method: 'POST', skipAuthHandler: true }).catch(() => {})
       await apply(null)
@@ -167,6 +206,8 @@ export function createMongoAuth({ storage, api, onUserChange, getInitialResetTok
     },
     async updatePassword(password) {
       await api.request('/api/auth/change-password', { method: 'POST', body: { password } })
+      const { user } = store.getSnapshot()
+      if (user && !user.hasPassword) await apply({ token: api.getToken(), user: { ...user, hasPassword: true } })
     },
   }
 }

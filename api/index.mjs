@@ -18,6 +18,8 @@ function getHandler() {
       webOrigin: config.webOrigin,
       adminEmail: config.adminEmail,
       translateUrl: config.translateUrl,
+      apiOrigin: config.apiOrigin,
+      oauthCredentials: config.oauthCredentials,
     })
   })().catch((error) => {
     ready = undefined

@@ -5,6 +5,7 @@ import { deflateRawSync } from 'node:zlib'
 import { createNuti, packDictionary } from '@nuti/shared'
 import * as sampleData from '@nuti/shared/data'
 import { createApiHandler } from '../src/app.js'
+import { loadConfig } from '../src/config.js'
 import { ensureIndexes } from '../src/db.js'
 import { seedContent } from '../src/scripts/seed.js'
 
@@ -468,4 +469,164 @@ test('mất mạng: vẫn mở phiên đã đăng nhập, tra từ điển và b
   await nuti.reconnect({ force: true })
   online = false
   assert.equal((await en(nuti, 'snow globe')).result, 'cầu tuyết')
+})
+
+/** Google và Facebook giả. `people` ghép mã trả về với hồ sơ của người đăng nhập. */
+function fakeProviders(people) {
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
+  const nonces = new Map()
+  const reply = (body, status = 200) => new Response(JSON.stringify(body), { status })
+  const fetchImpl = async (url, options) => {
+    const { host, pathname, searchParams } = new URL(url)
+    if (host === 'oauth2.googleapis.com') {
+      const form = options.body
+      const person = people[form.get('code')]
+      if (!person || form.get('client_secret') !== 'google-secret') return reply({ error: 'invalid_grant' }, 400)
+      const claims = { iss: 'https://accounts.google.com', aud: 'google-id', exp: Date.now() / 1000 + 60, nonce: nonces.get(form.get('code')), ...person }
+      return reply({ id_token: `x.${encode(claims)}.x` })
+    }
+    if (pathname.endsWith('/oauth/access_token')) return reply({ access_token: searchParams.get('code') })
+    assert.ok(searchParams.get('appsecret_proof'))
+    return reply(people[searchParams.get('access_token')])
+  }
+  return { fetchImpl, nonces }
+}
+
+const oauthCredentials = {
+  google: { clientId: 'google-id', clientSecret: 'google-secret' },
+  facebook: { clientId: 'facebook-id', clientSecret: 'facebook-secret' },
+}
+
+test('đăng nhập Google và Facebook: tạo mới, nối tài khoản an toàn, mã chỉ dùng một lần', async (t) => {
+  const gmail = (sub, name) => ({ sub, name, email: `${name}@gmail.com`, email_verified: true })
+  const people = {
+    lan: gmail('g-lan', 'lan'),
+    boss: { sub: 'g-boss', name: 'Sếp', email: 'boss@nuti.test', email_verified: true, hd: 'nuti.test' },
+    huy: gmail('g-huy', 'huy'),
+    thief: { ...gmail('g-thief', 'huy'), email_verified: false },
+    outside: { sub: 'g-outside', name: 'Ngoài', email: 'ngoai@yahoo.com', email_verified: true },
+    wrongAudience: { ...gmail('g-x', 'x'), aud: 'app-khac' },
+    fbHuy: { id: 'f-huy', name: 'Huy', email: 'huy@gmail.com' },
+    fbBoss: { id: 'f-boss', name: 'Giả sếp', email: 'boss@nuti.test' },
+    fbMai: { id: 'f-mai', name: 'Mai', email: 'mai@gmail.com' },
+    fbNoEmail: { id: 'f-none', name: 'Không email' },
+    mai: gmail('g-mai', 'mai'),
+  }
+  const { fetchImpl, nonces } = fakeProviders(people)
+  const env = await startTestServer({ fetchImpl, oauthCredentials, apiOrigin: 'https://nuti.test' })
+  t.after(() => env.close())
+  const open = async () => {
+    const nuti = createNuti({ storage: memoryStorage(), apiUrl: env.apiUrl })
+    await nuti.auth.init()
+    return nuti
+  }
+  /** Đi hết phần của trình duyệt, trả về tham số mà ứng dụng nhận lại. */
+  const visit = async (url, person) => {
+    const { searchParams } = new URL(url)
+    const provider = url.includes('google') ? 'google' : 'facebook'
+    assert.equal(searchParams.get('redirect_uri'), `https://nuti.test/api/auth/${provider}/callback`)
+    nonces.set(person, searchParams.get('nonce'))
+    const response = await fetch(`${env.apiUrl}/api/auth/${provider}/callback?${new URLSearchParams({ state: searchParams.get('state'), code: person })}`, { redirect: 'manual' })
+    const target = new URL(response.headers.get('location') ?? (await response.text()).match(/href="(nuti:[^"]+)"/)[1].replaceAll('&amp;', '&'))
+    return { target, code: target.searchParams.get('oauth_code'), error: target.searchParams.get('oauth_error') }
+  }
+  const login = async (nuti, provider, person, client = 'web') => nuti.auth.finishOAuth(await visit(await nuti.auth.startOAuth(provider, client), person))
+
+  // Lần đầu tạo tài khoản, lần sau vào đúng tài khoản đó kể cả khi đổi email bên Google
+  const lan = await open()
+  assert.deepEqual(await lan.auth.listProviders(), ['google', 'facebook'])
+  const { user } = await login(lan, 'google', 'lan')
+  assert.deepEqual([user.email, user.role, user.hasPassword, 'sessionsFrom' in user], ['lan@gmail.com', 'learner', false, false])
+  await lan.collections.folders.load()
+  assert.equal(lan.collections.folders.getSnapshot().items.length, 1)
+  people.lan.email = 'lanmoi@gmail.com'
+  assert.equal((await login(await open(), 'google', 'lan')).user.id, user.id)
+  await assert.rejects(lan.auth.signIn({ email: 'lan@gmail.com', password: '' }), /chưa đúng/)
+  await lan.auth.updatePassword('Password123')
+  assert.equal(lan.auth.getSnapshot().user.hasPassword, true)
+
+  // Ba ứng dụng nhận kết quả ở ba nơi khác nhau
+  const nuti = await open()
+  for (const [client, prefix] of [['web', 'http://localhost:5173/login?'], ['mobile', 'nuti://oauth?'], ['desktop', 'nuti://oauth?']]) {
+    assert.ok((await visit(await nuti.auth.startOAuth('google', client), 'lan')).target.href.startsWith(prefix))
+  }
+
+  // Mã không dùng được ở máy khác, không dùng được lần hai, state không dùng lại được
+  const stolen = await visit(await nuti.auth.startOAuth('google', 'web'), 'lan')
+  await assert.rejects((await open()).auth.finishOAuth(stolen), /hết hạn/)
+  await assert.rejects(nuti.auth.finishOAuth(stolen), /hết hạn/)
+  const url = await nuti.auth.startOAuth('google', 'web')
+  await visit(url, 'lan')
+  assert.equal((await visit(url, 'lan')).error, 'expired')
+  await assert.rejects(login(nuti, 'google', 'wrongAudience'), /Chưa đăng nhập được/)
+
+  // Email trùng tài khoản có mật khẩu: phải nhập đúng mật khẩu mới nối
+  const huy = await open()
+  await huy.auth.signUp({ name: 'Huy', email: 'huy@gmail.com', password: 'Password123' })
+  const huyId = huy.auth.getSnapshot().user.id
+  const facebook = await open()
+  const { confirm } = await login(facebook, 'facebook', 'fbHuy')
+  assert.deepEqual([confirm.hasPassword, confirm.canReset, facebook.auth.getSnapshot().user], [true, false, null])
+  await assert.rejects(facebook.auth.confirmOAuth({ ticket: confirm.ticket, reset: true }), /chưa đúng/)
+  await assert.rejects(facebook.auth.confirmOAuth({ ticket: confirm.ticket, password: 'sai' }), /chưa đúng/)
+  assert.equal((await facebook.auth.confirmOAuth({ ticket: confirm.ticket, password: 'Password123' })).user.id, huyId)
+  assert.equal((await login(await open(), 'facebook', 'fbHuy')).user.id, huyId)
+
+  // Email Google chưa xác minh, hoặc của hãng khác, không được gỡ mật khẩu cũ
+  assert.equal((await login(await open(), 'google', 'thief')).confirm.canReset, false)
+  await (await open()).auth.signUp({ name: 'Ngoài', email: 'ngoai@yahoo.com', password: 'Password123' })
+  assert.equal((await login(await open(), 'google', 'outside')).confirm.canReset, false)
+
+  // Google bảo đảm email: lấy lại tài khoản, mật khẩu, phiên và Facebook cũ đều hết tác dụng
+  await env.db.collection('users').updateOne({ id: huyId }, { $set: { createdAt: 'x' } })
+  await new Promise((resolve) => setTimeout(resolve, 1100))
+  const owner = await open()
+  const pending = (await login(owner, 'google', 'huy')).confirm
+  assert.equal(pending.canReset, true)
+  assert.equal((await owner.auth.confirmOAuth({ ticket: pending.ticket, reset: true })).user.id, huyId)
+  await assert.rejects(huy.auth.updateName('Kẻ cũ'), /hết hạn/)
+  await assert.rejects(huy.auth.signIn({ email: 'huy@gmail.com', password: 'Password123' }), /chưa đúng/)
+  await assert.rejects(login(await open(), 'facebook', 'fbHuy'), /cách đăng nhập khác/)
+  await owner.auth.updateName('Huy')
+
+  // Tạo bằng Facebook rồi Google cùng email: cần xác nhận vì Facebook không cam kết email
+  await login(await open(), 'facebook', 'fbMai')
+  const mai = (await login(await open(), 'google', 'mai')).confirm
+  assert.deepEqual([mai.hasPassword, mai.canReset], [false, true])
+  await assert.rejects(login(await open(), 'facebook', 'fbNoEmail'), /email/)
+
+  // Sai mật khẩu 5 lần thì phải làm lại từ đầu
+  const guess = await open()
+  const { ticket } = (await login(guess, 'google', 'outside')).confirm
+  for (let turn = 1; turn <= 5; turn += 1) {
+    await assert.rejects(guess.auth.confirmOAuth({ ticket, password: 'sai' }), turn < 5 ? /chưa đúng/ : /quá nhiều/)
+  }
+  await assert.rejects(guess.auth.confirmOAuth({ ticket, password: 'Password123' }), /hết hạn/)
+
+  // Quyền admin chỉ cấp khi email được bảo đảm; khóa và xóa tài khoản cũng chặn đăng nhập Google
+  const fakeBoss = await login(await open(), 'facebook', 'fbBoss')
+  assert.equal(fakeBoss.user.role, 'learner')
+  await env.db.collection('users').deleteOne({ id: fakeBoss.user.id })
+  const admin = await open()
+  assert.equal((await login(admin, 'google', 'boss')).user.role, 'admin')
+  await admin.collections.users.update(huyId, { status: 'suspended' })
+  await assert.rejects(login(await open(), 'google', 'huy'), /tạm khóa/)
+  await admin.collections.users.remove(huyId)
+  assert.notEqual((await login(await open(), 'google', 'huy')).user.id, huyId)
+})
+
+test('chưa có khóa Google và Facebook thì ẩn nút, các phần khác vẫn chạy', async (t) => {
+  const env = await startTestServer()
+  t.after(() => env.close())
+  const nuti = createNuti({ storage: memoryStorage(), apiUrl: env.apiUrl })
+  await nuti.auth.init()
+  assert.deepEqual(await nuti.auth.listProviders(), [])
+  await assert.rejects(nuti.auth.startOAuth('google', 'web'), /chưa được bật/)
+  await nuti.auth.signUp({ name: 'Lan', email: 'lan@nuti.test', password: 'Password123' })
+  assert.equal(nuti.auth.getSnapshot().user.hasPassword, true)
+
+  const base = { NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(32) }
+  const vercel = loadConfig({ ...base, VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'nutilearn.vercel.app' })
+  assert.deepEqual([vercel.webOrigin, vercel.apiOrigin], ['https://nutilearn.vercel.app', 'https://nutilearn.vercel.app'])
+  assert.equal(loadConfig({}).apiOrigin, 'http://localhost:4000')
 })

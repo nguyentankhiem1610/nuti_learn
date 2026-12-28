@@ -83,7 +83,7 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
-      <footer className="border-t-2 border-line py-8"><div className="mx-auto flex max-w-6xl px-5 flex-wrap items-center justify-between gap-4 text-sm text-muted"><Logo className="text-lg" /><span>Learn More. Grow Further. © 2026 Nuti</span></div></footer>
+      <footer className="border-t-2 border-line py-8"><div className="mx-auto flex max-w-6xl px-5 flex-wrap items-center justify-between gap-4 text-sm text-muted"><Logo className="text-lg" /><Link to="/privacy" className="hover:underline">Quyền riêng tư</Link><span>Learn More. Grow Further. © 2026 Nuti</span></div></footer>
     </div>
   )
 }

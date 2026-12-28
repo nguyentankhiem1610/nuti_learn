@@ -55,6 +55,8 @@ Mã trong `packages/` không dùng DOM hay React Native. Hai ứng dụng không
 
 ## Kết nối MongoDB
 
+Đăng nhập bằng Google và Facebook: xem **[HUONG_DAN_DANG_NHAP.md](./HUONG_DAN_DANG_NHAP.md)**.
+
 Xem hướng dẫn từng bước đầy đủ (cả MongoDB cài trên máy lẫn MongoDB Atlas) trong tệp **[HUONG_DAN_MONGODB.md](./HUONG_DAN_MONGODB.md)**. Tóm tắt nhanh:
 
 1. Chép `apps/api/.env.example` thành `apps/api/.env`, cấu hình `MONGODB_URI`, `MONGODB_DB_NAME` và `JWT_SECRET`.

@@ -16,6 +16,16 @@ database.password_resets.createIndexes([
   { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
 ]);
 
+// Đăng nhập bằng Google và Facebook
+database.identities.createIndexes([
+  { key: { key: 1 }, unique: true },
+  { key: { userId: 1 } },
+]);
+database.oauth_flows.createIndexes([
+  { key: { key: 1 }, unique: true },
+  { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
+]);
+
 database.translation_reports.createIndexes([
   { key: { id: 1 }, unique: true },
   { key: { createdAt: -1 } },
