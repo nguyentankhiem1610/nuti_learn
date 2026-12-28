@@ -15,7 +15,7 @@ export default function LoginPage() {
 
   return (
     <>
-      <h1 className="text-3xl font-bold tracking-tight">Chào mừng trở lại</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">Chào mừng trở lại</h1>
       <p className="mt-2 text-[15px] text-muted">Đăng nhập để học tiếp từ chỗ bạn đang dừng.</p>
       <form noValidate onSubmit={handleSubmit((values) => run(() => auth.signIn(values)))} className="mt-8 space-y-5">
         <TextField label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
@@ -24,7 +24,7 @@ export default function LoginPage() {
         <Button type="submit" loading={busy} className="w-full">Đăng nhập</Button>
       </form>
       {mode === 'demo' && (
-        <section className="mt-6 rounded-card border border-primary-line bg-primary-soft p-4">
+        <section className="mt-6 rounded-card border-2 border-primary-line bg-primary-soft p-4">
           <h2 className="font-semibold">Bản dùng thử</h2>
           <p className="mt-1 text-sm">Dữ liệu chỉ lưu trong trình duyệt này. Mật khẩu không được kiểm tra và không được lưu.</p>
           <div className="mt-3 flex flex-wrap gap-2">

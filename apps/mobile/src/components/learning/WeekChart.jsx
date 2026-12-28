@@ -13,10 +13,10 @@ export function WeekChart({ data, goal }) {
       <View style={{ height: HEIGHT + 20, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: (goal / max) * HEIGHT, borderTopWidth: 1, borderStyle: 'dashed', borderColor: colors.muted }} />
         {data.map((day) => (
-          <View key={day.date} style={{ flex: 1, alignItems: 'center' }}><Text size="xs" color="muted">{day.minutes}</Text><View style={{ width: 20, height: (day.minutes / max) * HEIGHT, backgroundColor: colors.primary, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} /></View>
+          <View key={day.date} style={{ flex: 1, alignItems: 'center' }}><Text size="xs" color="muted">{day.minutes}</Text><View style={{ width: 24, height: (day.minutes / max) * HEIGHT, backgroundColor: colors.primary, borderTopLeftRadius: 8, borderTopRightRadius: 8 }} /></View>
         ))}
       </View>
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.line }}>{data.map((day, index) => <View key={day.date} style={{ flex: 1 }}><Text size="xs" align="center" color={index === 6 ? 'ink' : 'muted'} weight={index === 6 ? 'bold' : 'regular'}>{day.label}</Text></View>)}</View>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 6, paddingTop: 6, borderTopWidth: 2, borderTopColor: colors.line }}>{data.map((day, index) => <View key={day.date} style={{ flex: 1 }}><Text size="xs" align="center" color={index === 6 ? 'ink' : 'muted'} weight={index === 6 ? 'bold' : 'regular'}>{day.label}</Text></View>)}</View>
     </View>
   )
 }

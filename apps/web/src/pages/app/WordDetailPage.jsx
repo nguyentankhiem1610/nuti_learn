@@ -54,7 +54,7 @@ export default function WordDetailPage() {
                 </section>
                 <section className="mt-6 border-t border-line pt-6">
                   <h2 className="text-base font-semibold">Ví dụ</h2>
-                  <div className="mt-3 flex gap-3 rounded-control bg-canvas p-4"><SpeakButton text={word.example} label="Nghe câu ví dụ" /><div><p lang="en" className="text-[17px] font-medium text-ink">{word.example}</p><p className="mt-1 text-[15px]">{word.exampleVi}</p></div></div>
+                  <div className="mt-3 flex gap-3 rounded-control bg-sunken p-4"><SpeakButton text={word.example} label="Nghe câu ví dụ" /><div><p lang="en" className="text-[17px] font-medium text-ink">{word.example}</p><p className="mt-1 text-[15px]">{word.exampleVi}</p></div></div>
                 </section>
                 {(word.synonyms.length > 0 || word.antonyms.length > 0) && <section className="mt-6 grid grid-cols-1 gap-6 border-t border-line pt-6 sm:grid-cols-2"><WordChips title="Từ đồng nghĩa" items={word.synonyms} words={words.items} /><WordChips title="Từ trái nghĩa" items={word.antonyms} words={words.items} /></section>}
               </Card>

@@ -11,7 +11,7 @@ export function Input({ error, multiline, style, ...props }) {
   const [focused, setFocused] = useState(false)
   return (
     <TextInput placeholderTextColor={colors.muted} selectionColor={colors.primary} multiline={multiline} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      style={[{ minHeight: multiline ? 96 : 52, borderWidth: focused ? 2 : 1, borderColor: error ? colors.danger : focused ? colors.primary : colors.lineStrong, borderRadius: radius.md, paddingHorizontal: focused ? 13 : 14, paddingVertical: 12, backgroundColor: colors.surface, color: colors.ink, fontFamily: fontFamily('regular'), fontSize: fontSize.md, textAlignVertical: multiline ? 'top' : 'center' }, style]} {...props} />
+      style={[{ minHeight: multiline ? 96 : 52, borderWidth: 2, borderColor: error ? colors.danger : focused ? colors.primary : colors.line, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: focused ? colors.surface : colors.sunken, color: colors.ink, fontFamily: fontFamily('regular'), fontSize: fontSize.md, textAlignVertical: multiline ? 'top' : 'center' }, style]} {...props} />
   )
 }
 
@@ -19,7 +19,7 @@ export function TextField({ label, error, hint, secure, ...props }) {
   const [hidden, setHidden] = useState(true)
   return (
     <View style={{ gap: 6 }}>
-      <Text size="sm" weight="medium" color="ink">{label}</Text>
+      <Text size="sm" weight="bold" color="ink">{label}</Text>
       <View><Input accessibilityLabel={label} error={error} secureTextEntry={secure && hidden} style={secure && { paddingRight: 52 }} {...props} />
         {secure && <IconButton icon={hidden ? Eye : EyeOff} label={hidden ? 'Hiện mật khẩu' : 'Ẩn mật khẩu'} onPress={() => setHidden(!hidden)} style={{ position: 'absolute', right: 4, top: 4 }} />}</View>
       {(error || hint) && <Text size="sm" color={error ? 'dangerInk' : 'muted'}>{error || hint}</Text>}
@@ -42,7 +42,7 @@ export function Chips({ options, value, onChange }) {
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
       {options.map((option) => {
         const active = option.value === value
-        return <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => onChange(option.value)} style={{ minHeight: 40, paddingHorizontal: 16, justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: active ? colors.primary : colors.line, backgroundColor: active ? colors.primary : colors.surface }}><Text size="sm" weight="medium" color={active ? 'onPrimary' : 'body'}>{option.label}</Text></Pressable>
+        return <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => onChange(option.value)} style={{ minHeight: 40, paddingHorizontal: 16, justifyContent: 'center', borderRadius: radius.md, borderWidth: 2, borderColor: active ? colors.primaryLine : colors.line, backgroundColor: active ? colors.primarySoft : colors.surface }}><Text size="sm" weight="semibold" color={active ? 'primaryInk' : 'muted'}>{option.label}</Text></Pressable>
       })}
     </ScrollView>
   )

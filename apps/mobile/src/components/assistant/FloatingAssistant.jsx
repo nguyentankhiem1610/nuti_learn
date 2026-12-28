@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Image, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { fontFamily } from '../ui/index.js'
 import { useTheme } from '../../contexts/ThemeContext.jsx'
 
 const SIZE = 64
@@ -35,7 +36,7 @@ export function FloatingAssistant() {
   const bounds = { ...size, top: insets.top, bottom: insets.bottom }
   const boundsRef = useRef(bounds)
   boundsRef.current = bounds
-  const initial = () => fit({ x: size.width - SIZE - 16, y: size.height - insets.bottom - SIZE - 90 }, bounds)
+  const initial = () => fit({ x: size.width - SIZE - 16, y: size.height - insets.bottom - SIZE - 176 }, bounds)
   const [position, setPosition] = useState(initial)
   const positionRef = useRef(position)
   const touched = useRef(false)
@@ -148,7 +149,7 @@ export function FloatingAssistant() {
               {messages.map((message, index) => (
                 <View key={index} style={[styles.bubble, {
                   alignSelf: message.role === 'user' ? 'flex-end' : 'flex-start',
-                  backgroundColor: message.role === 'user' ? colors.primary : colors.canvas,
+                  backgroundColor: message.role === 'user' ? colors.primary : colors.sunken,
                 }]}>
                   <Text style={{ color: message.role === 'user' ? colors.onPrimary : colors.ink }}>{message.text}</Text>
                   {message.link && routes[message.link.to] && <Text accessibilityRole="link" onPress={() => {
@@ -184,13 +185,13 @@ const styles = StyleSheet.create({
   launcher: { position: 'absolute', width: SIZE, height: SIZE, zIndex: 100, elevation: 8 },
   image: { width: '100%', height: '100%' },
   modal: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
-  panel: { width: '94%', borderRadius: 20, overflow: 'hidden' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderBottomWidth: 1 },
-  title: { flex: 1, fontSize: 18, fontWeight: '600' },
+  panel: { width: '94%', borderRadius: 24, overflow: 'hidden' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderBottomWidth: 2 },
+  title: { flex: 1, fontSize: 18, fontFamily: fontFamily('bold') },
   action: { padding: 10, borderRadius: 10 },
   messages: { padding: 14, gap: 10 },
   bubble: { maxWidth: '90%', padding: 10, borderRadius: 14 },
-  suggestion: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
-  composer: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, padding: 12 },
-  input: { flex: 1, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
+  suggestion: { alignSelf: 'flex-start', borderWidth: 2, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 2, padding: 12 },
+  input: { flex: 1, borderWidth: 2, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 8 },
 })

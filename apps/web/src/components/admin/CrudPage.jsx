@@ -56,14 +56,14 @@ export function CrudSection({ name, noun, fields, schema, columns, searchKeys, f
           <Card className="overflow-hidden">
             <div className="relative overflow-x-auto">
               <table className="w-full text-left text-[15px]">
-                <thead><tr className="border-b border-line bg-canvas text-sm text-muted">
+                <thead><tr className="border-b-2 border-line bg-sunken text-sm text-muted">
                   {columns.map((column) => <th key={column.label} scope="col" className={`whitespace-nowrap px-5 py-3 font-medium ${column.className ?? ''}`}>{column.label}</th>)}
                   {publishable && <th scope="col" className="px-5 py-3 font-medium">Trạng thái</th>}
                   <th scope="col" className="px-5 py-3"><span className="sr-only">Thao tác</span></th>
                 </tr></thead>
                 <tbody className="divide-y divide-line">
                   {visible.map((item) => (
-                    <tr key={item.id} className="hover:bg-canvas">
+                    <tr key={item.id} className="hover:bg-sunken">
                       {columns.map((column, index) => <td key={column.label} className={`px-5 py-3.5 ${index ? '' : 'min-w-52 font-semibold text-ink'} ${column.className ?? ''}`}>{column.render(item)}</td>)}
                       {publishable && <td className="px-5 py-3.5"><StatusBadge status={item.status} /></td>}
                       <td className="px-3 py-2"><div className="flex justify-end">

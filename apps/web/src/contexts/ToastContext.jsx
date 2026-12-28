@@ -24,11 +24,11 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext value={value}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col items-center gap-2 sm:left-auto sm:right-6 sm:items-end lg:bottom-6">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-28 z-50 flex flex-col items-center gap-2 sm:left-auto sm:right-6 sm:items-end lg:bottom-6">
         {toasts.map(({ id, type, message }) => {
           const Icon = icons[type]
           return (
-            <div key={id} className="animate-enter pointer-events-auto flex max-w-sm items-center gap-3 rounded-control border border-line bg-surface py-2.5 pl-4 pr-2 text-sm font-medium text-ink shadow-raised">
+            <div key={id} className="animate-enter pointer-events-auto flex max-w-sm items-center gap-3 rounded-control border-2 border-line bg-surface py-2.5 pl-4 pr-2 text-sm font-medium text-ink shadow-raised">
               <Icon className={`size-5 shrink-0 ${iconColors[type]}`} aria-hidden />
               <span>{message}</span>
               <button type="button" onClick={() => dismiss(id)} className="rounded-lg p-1.5 text-muted hover:bg-sunken" aria-label="Đóng thông báo">

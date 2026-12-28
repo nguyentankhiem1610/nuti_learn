@@ -1,14 +1,16 @@
-import { tones } from '@nuti/design-system'
+import { radius, tones } from '@nuti/design-system'
 import { buildQueue, isDue, previewInterval, ratings } from '@nuti/shared'
 import { combine, useCollection, useNuti } from '@nuti/shared/react'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { FlipCard } from '../components/learning/FlipCard.jsx'
-import { Button, Chips, EmptyState, Progress, QueryBoundary, Row, Screen, Text } from '../components/ui/index.js'
+import { Button, Chips, EmptyState, Progress, QueryBoundary, Raised, Row, Screen, Text } from '../components/ui/index.js'
 import { useTheme } from '../contexts/ThemeContext.jsx'
 import { useAction } from '../hooks/useAction.js'
 import { haptics } from '../services/feedback.js'
+
+const edges = { primary: 'primaryLine', warning: 'warning', danger: 'danger', accent: 'accent' }
 
 function Session({ cards }) {
   const { study } = useNuti()
@@ -52,8 +54,8 @@ function Session({ cards }) {
   if (!card) return <Screen><EmptyState mood="celebrate" title={`Xong ${cards.length} thẻ!`} description="Nuti đã xếp lịch ôn tiếp theo cho từng từ."><Button title="Về trang chủ" onPress={() => router.back()} /></EmptyState></Screen>
   return (
     <Screen footer={flipped ? (
-      <Row gap={8}>{ratings.map(({ key, label, tone }) => <Pressable key={key} accessibilityRole="button" onPress={() => rate(key)} style={{ flex: 1, minHeight: 60, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors[tones[tone].bg] }}><Text weight="semibold" color={tones[tone].fg}>{label}</Text><Text size="xs" color={tones[tone].fg}>{previewInterval(card, key)}</Text></Pressable>)}</Row>
-    ) : <Button title="Xem nghĩa" onPress={() => setFlipped(true)} />}>
+      <Row gap={8}>{ratings.map(({ key, label, tone }) => <Raised key={key} radius={radius.md} edge={colors[edges[tone] ?? 'lineStrong']} onPress={() => rate(key)} style={{ flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', backgroundColor: colors[tones[tone].bg] }}><Text weight="semibold" color={tones[tone].fg}>{label}</Text><Text size="xs" color={tones[tone].fg}>{previewInterval(card, key)}</Text></Raised>)}</Row>
+    ) : <Button variant="success" title="Xem nghĩa" onPress={() => setFlipped(true)} />}>
       <Row><View style={{ flex: 1 }}><Progress value={Math.round((done / cards.length) * 100)} color="accent" label="Tiến độ phiên ôn" /></View><Text weight="semibold" color="ink">{done}/{cards.length}</Text></Row>
       <FlipCard key={`${card.id}-${views}`} card={card} flipped={flipped} onFlip={() => { haptics.tap(); setFlipped(!flipped) }} onSwipe={rate} />
       {flipped && <Text size="sm" color="muted" align="center">Vuốt trái nếu quên, vuốt phải nếu nhớ</Text>}
@@ -76,7 +78,7 @@ export default function FlashcardsScreen() {
           <>
             <Chips value={folderId} onChange={setFolderId} options={[{ value: '', label: 'Tất cả' }, ...folders.items.map((folder) => ({ value: folder.id, label: folder.name }))]} />
             <EmptyState mood={due.length ? 'hello' : 'celebrate'} title={due.length ? `${due.length} thẻ đang chờ bạn` : 'Đã ôn xong nhóm này'} description={due.length ? 'Mỗi phiên tối đa 20 thẻ.' : 'Quay lại khi có thẻ đến hạn, hoặc luyện thêm 10 thẻ.'}>
-              {due.length ? <Button title="Bắt đầu ôn" onPress={() => setSession(buildQueue(vocabulary.items, { folderId }))} /> : <Button variant="secondary" title="Luyện thêm" onPress={() => setSession([...vocabulary.items].filter((item) => !folderId || item.folderId === folderId).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 10))} disabled={!vocabulary.items.some((item) => !folderId || item.folderId === folderId)} />}
+              {due.length ? <Button variant="success" title="Bắt đầu ôn" onPress={() => setSession(buildQueue(vocabulary.items, { folderId }))} /> : <Button variant="secondary" title="Luyện thêm" onPress={() => setSession([...vocabulary.items].filter((item) => !folderId || item.folderId === folderId).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 10))} disabled={!vocabulary.items.some((item) => !folderId || item.folderId === folderId)} />}
             </EmptyState>
           </>
         )}

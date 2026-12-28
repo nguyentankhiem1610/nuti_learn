@@ -21,7 +21,7 @@ export function AccountMenu({ inAdmin }) {
     )}>
       {(close) => (
         <>
-          <div className="mb-1 border-b border-line px-3 pb-3 pt-2">
+          <div className="mb-1 border-b-2 border-line px-3 pb-3 pt-2">
             <div className="truncate font-semibold text-ink">{user.name}</div>
             <div className="truncate text-sm text-muted">{user.email}</div>
           </div>

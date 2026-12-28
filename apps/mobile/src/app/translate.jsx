@@ -9,6 +9,7 @@ import { DictionaryEntries } from '../components/learning/DictionaryEntries.jsx'
 import { DocumentTranslator } from '../components/learning/DocumentTranslator.jsx'
 import { ReportSheet } from '../components/learning/ReportSheet.jsx'
 import { Button, Card, Chips, IconButton, Input, Row, Screen, Section, Text } from '../components/ui/index.js'
+import { useTheme } from '../contexts/ThemeContext.jsx'
 import { useAction } from '../hooks/useAction.js'
 import { notify } from '../services/feedback.js'
 import { speak } from '../services/speech.js'
@@ -20,6 +21,7 @@ export default function TranslateScreen() {
   const { text: initial = '' } = useLocalSearchParams()
   const { translate, prepare, study, mode, reports } = useNuti()
   const history = useCollection('translations')
+  const { colors } = useTheme()
   const { busy, run } = useAction()
   const [view, setView] = useState('text')
   const [from, setFrom] = useState('en')
@@ -65,7 +67,7 @@ export default function TranslateScreen() {
         {waking && <Text size="sm" color="muted" accessibilityLiveRegion="polite">{wakingHint}</Text>}
       </View>
       {hasResult && (
-        <View style={{ backgroundColor: '#1D4ED8', borderRadius: 16, padding: 18, gap: 14 }}><Text selectable size="lg" weight="medium" color="#FFFFFF">{output.result}</Text>
+        <View style={{ backgroundColor: colors.primary, borderBottomWidth: 4, borderBottomColor: colors.primaryEdge, borderRadius: 18, padding: 18, gap: 14 }}><Text selectable size="lg" weight="medium" color="#FFFFFF">{output.result}</Text>
           <Row gap={4} style={{ justifyContent: 'flex-end' }}>{origin && <Text size="sm" color="#FFFFFF" style={{ flex: 1 }}>{origin.label}</Text>}{reports && !output.offline && <IconButton icon={Flag} label="Báo dịch sai" color="#FFFFFF" onPress={() => setReporting(true)} />}<IconButton icon={Volume2} label="Nghe bản dịch" color="#FFFFFF" onPress={() => speak(output.result, locales[to])} /><IconButton icon={Copy} label="Sao chép" color="#FFFFFF" onPress={copy} />{entry && <IconButton icon={entry.saved ? BookmarkCheck : Bookmark} label={entry.saved ? 'Bỏ lưu' : 'Lưu bản dịch'} color="#FFFFFF" onPress={() => run(() => history.collection.update(entry.id, { saved: !entry.saved }), entry.saved ? 'Đã bỏ lưu' : 'Đã lưu')} />}</Row></View>
       )}
       {hasResult && output.offline && <Text size="sm" color="muted">{offlineHint}</Text>}

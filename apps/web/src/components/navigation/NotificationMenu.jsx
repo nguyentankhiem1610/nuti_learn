@@ -20,7 +20,7 @@ export function NotificationMenu() {
     )}>
       {(close) => (
         <>
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <div className="flex items-center justify-between border-b-2 border-line px-4 py-3">
             <h2 className="font-semibold">Thông báo</h2>
             {unread.length > 0 && <button type="button" onClick={markAll} className="text-sm font-medium text-primary-ink hover:underline">Đánh dấu đã đọc</button>}
           </div>

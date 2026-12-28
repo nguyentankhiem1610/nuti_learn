@@ -8,66 +8,108 @@ export const brand = {
 }
 
 const light = {
-  canvas: '#F8FAFC',
+  canvas: '#FFFFFF',
   surface: '#FFFFFF',
-  sunken: '#F1F5F9',
-  line: '#E2E8F0',
-  lineStrong: '#CBD5E1',
-  ink: '#0F172A',
-  body: '#334155',
-  muted: '#64748B',
-  primary: '#2563EB',
-  primaryHover: '#1D4ED8',
+  sunken: '#F4F6FA',
+  line: '#E3E8F0',
+  lineStrong: '#CDD5E1',
+  ink: '#2B3445',
+  body: '#4A5568',
+  muted: '#667085',
+  primary: '#2F6BFF',
+  primaryHover: '#4379FF',
+  primaryEdge: '#1D4BCB',
   onPrimary: '#FFFFFF',
-  primarySoft: '#EFF6FF',
-  primaryLine: '#BFDBFE',
-  primaryInk: '#1D4ED8',
-  secondary: '#6366F1',
-  secondarySoft: '#EEF2FF',
-  secondaryInk: '#4338CA',
+  primarySoft: '#E9F1FF',
+  primaryLine: '#A9C7FF',
+  primaryInk: '#1F57DB',
+  secondary: '#8B5CF6',
+  secondaryEdge: '#6D3FD6',
+  secondarySoft: '#F3EEFF',
+  secondaryInk: '#6B3FD0',
   accent: '#22C55E',
-  accentSoft: '#F0FDF4',
-  accentInk: '#15803D',
-  warning: '#F59E0B',
-  warningSoft: '#FFFBEB',
-  warningInk: '#B45309',
-  danger: '#DC2626',
-  dangerSoft: '#FEF2F2',
-  dangerInk: '#B91C1C',
+  accentSoft: '#DDF8E6',
+  accentInk: '#15773A',
+  success: '#1B9447',
+  successHover: '#1FA34F',
+  successEdge: '#127036',
+  warning: '#FF9F1C',
+  warningSoft: '#FFF3DC',
+  warningInk: '#A65A00',
+  danger: '#DE3B3B',
+  dangerEdge: '#AE2323',
+  dangerSoft: '#FFE4E4',
+  dangerInk: '#BC2626',
 }
 
 const dark = {
-  canvas: '#0B1120',
-  surface: '#131C2E',
+  canvas: '#111A2B',
+  surface: '#111A2B',
   sunken: '#1B2740',
-  line: '#26344F',
-  lineStrong: '#3B4C6B',
+  line: '#2C3B57',
+  lineStrong: '#43557A',
   ink: '#F1F5F9',
   body: '#CBD5E1',
-  muted: '#94A3B8',
-  primary: '#2F6BF0',
-  primaryHover: '#4B82F5',
+  muted: '#98A7BF',
+  primary: '#3F74F5',
+  primaryHover: '#5586FA',
+  primaryEdge: '#2450BD',
   onPrimary: '#FFFFFF',
-  primarySoft: '#172A4F',
-  primaryLine: '#2B4A86',
-  primaryInk: '#93B8FD',
-  secondary: '#818CF8',
-  secondarySoft: '#23264D',
-  secondaryInk: '#B4BCFE',
-  accent: '#22C55E',
-  accentSoft: '#11301F',
-  accentInk: '#6EE7A0',
-  warning: '#F59E0B',
-  warningSoft: '#36280E',
-  warningInk: '#FBC55A',
-  danger: '#DC2626',
-  dangerSoft: '#3B1A1E',
-  dangerInk: '#FCA5A5',
+  primarySoft: '#1A2F5A',
+  primaryLine: '#365CA8',
+  primaryInk: '#9CC0FF',
+  secondary: '#9B74F8',
+  secondaryEdge: '#6D47C9',
+  secondarySoft: '#2C2553',
+  secondaryInk: '#CBB6FF',
+  accent: '#2FCB69',
+  accentSoft: '#14382A',
+  accentInk: '#7BEBA6',
+  success: '#1B9447',
+  successHover: '#1FA34F',
+  successEdge: '#0C5727',
+  warning: '#FFAE3B',
+  warningSoft: '#3B2C12',
+  warningInk: '#FFCB73',
+  danger: '#DE3B3B',
+  dangerEdge: '#992222',
+  dangerSoft: '#43202A',
+  dangerInk: '#FFADAD',
 }
 
 export const palettes = { light, dark }
 
-export const radius = { sm: 8, md: 12, lg: 16, xl: 20, full: 999 }
+export const radius = { sm: 10, md: 14, lg: 18, xl: 24, full: 999 }
+
+/** Độ dày phần đế của nút và thẻ bấm được, tạo cảm giác nổi như phím thật. */
+export const depth = 4
+
+/** Độ lệch ngang (px) của từng bài trên đường học, lặp lại theo vòng. */
+export const pathOffsets = [0, 46, 72, 46, 0, -46, -72, -46]
+
+/** Màu biểu ngữ của từng chương, lặp lại theo vòng. */
+export const unitTones = ['primary', 'success', 'secondary']
+
+/**
+ * Thanh điều hướng dưới (px): thanh nổi bo tròn, cạnh trên lõm cong ở giữa để đỡ nút tròn.
+ * `clearance` là khoảng nội dung cần chừa ở đáy màn hình để không bị thanh che.
+ */
+export const tabBar = { height: 68, margin: 12, maxWidth: 480, circle: 58, rise: 27, clearance: 116 }
+
+/** Đường viền SVG của thanh điều hướng dưới theo bề rộng thật, để góc và chỗ lõm không bị méo. */
+export function tabBarPath(width) {
+  const { height } = tabBar
+  const [edge, corner, notch, dip] = [1, 22, 60, 38]
+  const middle = width / 2
+  const [right, bottom] = [width - edge, height - edge]
+  return [
+    `M${edge + corner} ${edge}H${middle - notch}`,
+    `C${middle - 38} ${edge} ${middle - 36} ${dip} ${middle} ${dip}`,
+    `C${middle + 36} ${dip} ${middle + 38} ${edge} ${middle + notch} ${edge}`,
+    `H${right - corner}Q${right} ${edge} ${right} ${edge + corner}V${bottom - corner}Q${right} ${bottom} ${right - corner} ${bottom}`,
+    `H${edge + corner}Q${edge} ${bottom} ${edge} ${bottom - corner}V${edge + corner}Q${edge} ${edge} ${edge + corner} ${edge}Z`,
+  ].join('')
+}
 
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40 }
 

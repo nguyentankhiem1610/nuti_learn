@@ -1,7 +1,7 @@
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular'
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium'
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold'
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold'
+import { Nunito_500Medium } from '@expo-google-fonts/nunito/500Medium'
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold'
+import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold'
+import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold'
 import { useFonts } from 'expo-font'
 import { NutiProvider, useAuth } from '@nuti/shared/react'
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router'
@@ -27,7 +27,7 @@ function ReminderSync() {
 function Navigator() {
   const { status, user } = useAuth()
   const { colors, dark } = useTheme()
-  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold })
+  const [fontsLoaded, fontError] = useFonts({ Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold })
   const ready = status !== 'loading' && (fontsLoaded || fontError)
 
   useEffect(() => { if (ready) SplashScreen.hideAsync() }, [ready])

@@ -1,20 +1,24 @@
+import { radius } from '@nuti/design-system'
 import { grade, orderingTokens, stableShuffle } from '@nuti/shared'
 import { Volume2 } from 'lucide-react-native'
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { useTheme } from '../../contexts/ThemeContext.jsx'
 import { haptics } from '../../services/feedback.js'
 import { speak } from '../../services/speech.js'
-import { IconButton, Input, Row, Text } from '../ui/index.js'
+import { Input, Raised, Row, Sticker, Text } from '../ui/index.js'
 
 /** state: idle | selected | right | wrong | used */
 function Choice({ state = 'idle', compact, style, children, onPress, ...props }) {
   const { colors } = useTheme()
   const [border, background, color] = {
-    idle: ['lineStrong', 'surface', 'ink'], selected: ['primary', 'primarySoft', 'primaryInk'], right: ['accent', 'accentSoft', 'accentInk'],
-    wrong: ['danger', 'dangerSoft', 'dangerInk'], used: ['line', 'sunken', 'sunken'], empty: ['lineStrong', 'canvas', 'muted'],
+    idle: ['line', 'surface', 'ink'], selected: ['primaryLine', 'primarySoft', 'primaryInk'], right: ['accent', 'accentSoft', 'accentInk'],
+    wrong: ['danger', 'dangerSoft', 'dangerInk'], used: ['line', 'line', 'line'], empty: ['lineStrong', 'canvas', 'muted'],
   }[state]
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected: state === 'selected', disabled: Boolean(props.disabled) }} onPress={() => { haptics.tap(); onPress() }} style={[{ minHeight: compact ? 46 : 54, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: colors[border], backgroundColor: colors[background] }, style]} {...props}><Text size="md" weight="medium" color={color}>{children}</Text></Pressable>
+  return (
+    <Raised accessibilityState={{ selected: state === 'selected', disabled: Boolean(props.disabled) }} radius={radius.md} edge={state === 'used' || state === 'empty' ? 'transparent' : colors[border]} onPress={() => { haptics.tap(); onPress() }}
+      style={[{ minHeight: compact ? 44 : 54, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: compact ? 7 : 10, borderWidth: 2, borderColor: colors[border], backgroundColor: colors[background] }, style]} {...props}><Text size="md" weight="semibold" color={color}>{children}</Text></Raised>
+  )
 }
 
 const Options = ({ question, response, onChange, checked }) => <View style={{ gap: 10 }}>{question.options.map((option) => <Choice key={option} disabled={checked} onPress={() => onChange(option)} state={checked && option === question.answer ? 'right' : checked && option === response ? 'wrong' : option === response ? 'selected' : 'idle'}>{option}</Choice>)}</View>
@@ -29,7 +33,7 @@ function Ordering({ question, response = [], onChange, checked }) {
   const used = new Set(response.map((token) => token.id))
   return (
     <View style={{ gap: 16 }}>
-      <Row gap={8} style={{ flexWrap: 'wrap', minHeight: 72, padding: 10, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: checked ? colors[grade(question, response) ? 'accent' : 'danger'] : colors.lineStrong }}>{!response.length && <Text color="muted">Chạm từng từ theo thứ tự</Text>}{response.map((token) => <Choice key={token.id} compact disabled={checked} accessibilityLabel={`Bỏ từ ${token.text}`} onPress={() => onChange(response.filter((item) => item.id !== token.id))}>{token.text}</Choice>)}</Row>
+      <Row gap={8} style={{ flexWrap: 'wrap', minHeight: 72, padding: 10, borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: checked ? colors[grade(question, response) ? 'accent' : 'danger'] : colors.lineStrong }}>{!response.length && <Text color="muted">Chạm từng từ theo thứ tự</Text>}{response.map((token) => <Choice key={token.id} compact disabled={checked} accessibilityLabel={`Bỏ từ ${token.text}`} onPress={() => onChange(response.filter((item) => item.id !== token.id))}>{token.text}</Choice>)}</Row>
       <Row gap={8} style={{ flexWrap: 'wrap' }}>{orderingTokens(question).map((token) => <Choice key={token.id} compact disabled={checked || used.has(token.id)} state={used.has(token.id) ? 'used' : 'idle'} onPress={() => onChange([...response, token])}>{token.text}</Choice>)}</Row>
     </View>
   )
@@ -49,12 +53,13 @@ function Matching({ question, response = {}, onChange, checked }) {
 }
 
 export function Question({ question, ...props }) {
+  const { colors } = useTheme()
   const Body = question.type === 'matching' ? Matching : question.type === 'ordering' ? Ordering : question.options.length ? Options : Written
   return (
     <View style={{ gap: 18 }}>
-      <Text size="lg" weight="semibold" color="ink">{question.prompt}</Text>
-      {question.type === 'listening' && <IconButton soft icon={Volume2} size={30} label="Nghe câu" onPress={() => speak(question.text)} style={{ width: 76, height: 76, borderRadius: 38, alignSelf: 'center' }} />}
-      {Boolean(question.text) && !['listening', 'fill_blank'].includes(question.type) && <Text size="lg" color="ink">{question.text.replace('___', '______')}</Text>}
+      <Text size="xl" weight="bold" color="ink">{question.prompt}</Text>
+      {question.type === 'listening' && <Raised accessibilityLabel="Nghe câu" radius={radius.xl} depth={6} edge={colors.primaryEdge} onPress={() => speak(question.text)} style={{ width: 96, height: 90, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}><Volume2 size={42} color="#FFFFFF" strokeWidth={2.4} /></Raised>}
+      {Boolean(question.text) && !['listening', 'fill_blank'].includes(question.type) && <Row gap={14}><Sticker mood="hello" size={84} /><View style={{ flex: 1, borderWidth: 2, borderColor: colors.line, borderRadius: radius.md, padding: 14 }}><Text size="lg" color="ink">{question.text.replace('___', '______')}</Text></View></Row>}
       <Body question={question} {...props} />
     </View>
   )

@@ -1,3 +1,4 @@
+import { tabBar } from '@nuti/design-system'
 import { wakingHint } from '@nuti/shared'
 import { useNuti, useSlow } from '@nuti/shared/react'
 import { CameraView, useCameraPermissions } from 'expo-camera'
@@ -85,7 +86,7 @@ export default function ScanScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: '#020617' }}>
       {focused && <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} onCameraReady={() => setReady(true)} />}
-      <View style={{ flex: 1, justifyContent: 'space-between', paddingTop: insets.top + 16, paddingBottom: 28, paddingHorizontal: 24 }}>
+      <View style={{ flex: 1, justifyContent: 'space-between', paddingTop: insets.top + 16, paddingBottom: insets.bottom + tabBar.clearance + 8, paddingHorizontal: 24 }}>
         <Text align="center" weight="semibold" color="#FFFFFF" style={{ alignSelf: 'center', backgroundColor: 'rgba(2,6,23,0.65)', borderRadius: 99, paddingHorizontal: 16, paddingVertical: 8 }}>Đưa văn bản vào giữa khung</Text>
         <View pointerEvents="none" style={{ height: 220, borderRadius: 20, borderWidth: 2, borderColor: '#93C5FD' }} />
         <Row style={{ justifyContent: 'space-around' }}>

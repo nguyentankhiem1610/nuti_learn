@@ -64,9 +64,9 @@ export function ReviewSession({ cards, onExit }) {
     return (
       <Card className="mx-auto max-w-xl">
         <EmptyState mood="celebrate" title={`Xong ${cards.length} thẻ!`} description="Nuti đã xếp lịch ôn tiếp theo cho từng từ." className="pb-6" />
-        <dl className="mx-6 grid grid-cols-4 gap-2 border-t border-line pt-5 text-center">{ratings.map(({ key, label }) => <div key={key}><dd className="text-2xl font-bold text-ink">{tally[key]}</dd><dt className="text-sm text-muted">{label}</dt></div>)}</dl>
+        <dl className="mx-6 grid grid-cols-4 gap-2 border-t-2 border-line pt-5 text-center">{ratings.map(({ key, label }) => <div key={key}><dd className="text-2xl font-bold text-ink">{tally[key]}</dd><dt className="text-sm text-muted">{label}</dt></div>)}</dl>
         <p className="mt-4 text-center text-[15px]">Nhớ ngay {total ? Math.round(((tally.good + tally.easy) / total) * 100) : 0}% số lần xem</p>
-        <div className="flex justify-center gap-2 p-6"><Button variant="secondary" to="/app">Về tổng quan</Button><Button onClick={onExit}>Ôn tiếp</Button></div>
+        <div className="flex justify-center gap-2 p-6"><Button variant="secondary" to="/app">Về trang học</Button><Button onClick={onExit}>Ôn tiếp</Button></div>
       </Card>
     )
   }
@@ -77,10 +77,10 @@ export function ReviewSession({ cards, onExit }) {
       {flipped ? (
         <div className="mt-6 grid grid-cols-4 gap-2 sm:gap-3">
           {ratings.map(({ key, label, tone }) => (
-            <button key={key} type="button" disabled={busy} onClick={() => rate(key)} className={cn('rounded-control py-3 transition-[filter] hover:brightness-95 disabled:opacity-60', toneClasses[tone])}><span className="block font-semibold">{label}</span><span className="block text-sm">{previewInterval(card, key)}</span></button>
+            <button key={key} type="button" disabled={busy} onClick={() => rate(key)} className={cn('press rounded-control border-2 border-current/20 py-3 [--edge:color-mix(in_srgb,currentColor_30%,transparent)] hover:brightness-[0.97] disabled:opacity-60', toneClasses[tone])}><span className="block font-bold">{label}</span><span className="block text-sm">{previewInterval(card, key)}</span></button>
           ))}
         </div>
-      ) : <Button size="lg" className="mt-6 w-full" onClick={() => setFlipped(true)}>Xem nghĩa</Button>}
+      ) : <Button size="lg" variant="success" className="mt-6 w-full" onClick={() => setFlipped(true)}>Xem nghĩa</Button>}
       <p className="mt-4 hidden text-center text-sm text-muted lg:block">Phím cách để lật thẻ, phím 1 đến 4 để đánh giá</p>
     </div>
   )

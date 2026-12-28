@@ -8,7 +8,7 @@ export function WordCard({ word }) {
   const { busy, isSaved, save } = useSaveWord()
   const saved = isSaved(word)
   return (
-    <Card className="relative flex items-start gap-3 p-5 transition-shadow hover:shadow-raised">
+    <Card interactive className="relative flex items-start gap-3 p-5">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <Link to={`/app/dictionary/${encodeURIComponent(word.word)}`} lang="en" className="text-lg font-bold text-ink after:absolute after:inset-0">{word.word}</Link>

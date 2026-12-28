@@ -8,7 +8,7 @@ export function Field({ label, error, hint, className, children }) {
   const noteId = `${id}-note`
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-bold text-ink">{label}</label>
       {children({ id, 'aria-invalid': Boolean(error), 'aria-describedby': error || hint ? noteId : undefined })}
       {(error || hint) && <p id={noteId} className={cn('mt-1.5 text-sm', error ? 'text-danger-ink' : 'text-muted')}>{error || hint}</p>}
     </div>
@@ -65,12 +65,12 @@ export function Switch({ checked, onChange, label, description, disabled }) {
   return (
     <div className="flex items-center justify-between gap-6 py-3.5">
       <div>
-        <div id={id} className="text-[15px] font-medium text-ink">{label}</div>
+        <div id={id} className="text-[15px] font-bold text-ink">{label}</div>
         {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
       </div>
       <button type="button" role="switch" aria-checked={checked} aria-labelledby={id} disabled={disabled} onClick={() => onChange(!checked)}
-        className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50', checked ? 'bg-primary' : 'bg-line-strong')}>
-        <span className={cn('absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow-sm transition-transform', checked && 'translate-x-5')} />
+        className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50', checked ? 'bg-primary' : 'bg-line-strong')}>
+        <span className={cn('absolute left-0.5 top-0.5 size-6 rounded-full bg-white shadow-sm transition-transform', checked && 'translate-x-5')} />
       </button>
     </div>
   )

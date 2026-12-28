@@ -26,7 +26,7 @@ export default function RegisterPage() {
   }
   return (
     <>
-      <h1 className="text-3xl font-bold tracking-tight">Tạo tài khoản Nuti</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">Tạo tài khoản Nuti</h1>
       <p className="mt-2 text-[15px] text-muted">Bắt đầu với vài phút mỗi ngày.</p>
       <form noValidate onSubmit={handleSubmit(submit)} className="mt-8 space-y-5">
         <TextField label="Họ và tên" autoComplete="name" error={errors.name?.message} {...register('name')} />

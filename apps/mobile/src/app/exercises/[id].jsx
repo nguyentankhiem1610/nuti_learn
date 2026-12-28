@@ -1,3 +1,4 @@
+import { radius } from '@nuti/design-system'
 import { acceptedAnswers, grade, hasResponse, scoreMessage } from '@nuti/shared'
 import { useExercises, useNuti } from '@nuti/shared/react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -17,9 +18,16 @@ function Summary({ questions, responses, onRetry }) {
   const router = useRouter()
   const correct = questions.filter((question) => grade(question, responses[question.id])).length
   const percent = Math.round((correct / questions.length) * 100)
+  const tiles = [{ label: 'Điểm XP', value: `+${correct * 10}`, color: 'warning', ink: 'warningInk' }, { label: 'Chính xác', value: `${percent}%`, color: 'success', ink: 'accentInk' }, { label: 'Câu đúng', value: `${correct}/${questions.length}`, color: 'primary', ink: 'primaryInk' }]
   return (
-    <Screen footer={<Row gap={10}><Button variant="secondary" title="Làm lại" onPress={onRetry} style={{ flex: 1 }} /><Button title="Xong" onPress={() => router.back()} style={{ flex: 1 }} /></Row>}>
-      <EmptyState mood={percent >= 70 ? 'celebrate' : 'think'} title={`${correct}/${questions.length} câu đúng`} description={`${scoreMessage(percent)} Bạn nhận được ${correct * 10} XP.`} />
+    <Screen footer={<Row gap={10}><Button variant="secondary" title="Làm lại" onPress={onRetry} style={{ flex: 1 }} /><Button variant="success" title="Xong" onPress={() => router.back()} style={{ flex: 1 }} /></Row>}>
+      <EmptyState mood={percent >= 70 ? 'celebrate' : 'think'} title={percent >= 70 ? 'Hoàn thành bài tập!' : 'Cố thêm chút nữa nhé!'} description={scoreMessage(percent)} />
+      <Row gap={10}>{tiles.map(({ label, value, color, ink }) => (
+        <View key={label} accessible accessibilityLabel={`${label} ${value}`} style={{ flex: 1, borderRadius: radius.lg, padding: 2, backgroundColor: colors[color] }}>
+          <Text size="xs" weight="bold" align="center" color={color === 'warning' ? '#4A2800' : '#FFFFFF'} style={{ paddingVertical: 5, textTransform: 'uppercase' }}>{label}</Text>
+          <View style={{ borderRadius: radius.lg - 2, backgroundColor: colors.surface, paddingVertical: 14 }}><Text size="xl" weight="bold" align="center" color={ink}>{value}</Text></View>
+        </View>
+      ))}</Row>
       <Section title="Xem lại">{questions.map((question) => {
         const ok = grade(question, responses[question.id])
         const Icon = ok ? CircleCheck : CircleX
@@ -51,10 +59,14 @@ function Player({ exercise, questions, onRetry }) {
   }
   if (finished) return <Summary questions={questions} responses={responses} onRetry={onRetry} />
   return (
-    <Screen footer={checked ? <Button title={last ? 'Xem kết quả' : 'Câu tiếp theo'} loading={busy} onPress={next} /> : <Button title="Kiểm tra" disabled={!hasResponse(question, response)} onPress={check} />}>
-      <Row><View style={{ flex: 1 }}><Progress value={Math.round(((index + (checked ? 1 : 0)) / questions.length) * 100)} label="Tiến độ bài tập" /></View><Text weight="semibold" color="ink">{index + 1}/{questions.length}</Text></Row>
+    <Screen footerTone={checked ? (correct ? 'accentSoft' : 'dangerSoft') : undefined} footer={(
+      <View style={{ gap: 14 }}>
+        {checked && <View accessibilityLiveRegion="polite" style={{ gap: 3, paddingRight: 72 }}><Row gap={8}>{correct ? <CircleCheck size={26} color={colors.accentInk} strokeWidth={2.6} /> : <CircleX size={26} color={colors.dangerInk} strokeWidth={2.6} />}<Text size="xl" weight="bold" color={correct ? 'accentInk' : 'dangerInk'}>{correct ? 'Chính xác!' : 'Chưa đúng'}</Text></Row>{!correct && <Text weight="semibold" color="dangerInk">Đáp án: {answerText(question)}</Text>}{Boolean(question.explanation) && <Text color="ink">{question.explanation}</Text>}</View>}
+        {checked ? <Button variant={correct ? 'success' : 'wrong'} title={last ? 'Xem kết quả' : 'Câu tiếp theo'} loading={busy} onPress={next} /> : <Button variant="success" title="Kiểm tra" disabled={!hasResponse(question, response)} onPress={check} />}
+      </View>
+    )}>
+      <Row><View style={{ flex: 1 }}><Progress color="accent" value={Math.round(((index + (checked ? 1 : 0)) / questions.length) * 100)} label="Tiến độ bài tập" /></View><Text weight="bold" color="muted">{index + 1}/{questions.length}</Text></Row>
       <Question key={question.id} question={question} response={response} checked={checked} onChange={(value) => setResponses({ ...responses, [question.id]: value })} />
-      {checked && <View accessibilityLiveRegion="polite" style={{ gap: 4, padding: 16, borderRadius: 16, backgroundColor: colors[correct ? 'accentSoft' : 'dangerSoft'] }}><Text size="lg" weight="semibold" color={correct ? 'accentInk' : 'dangerInk'}>{correct ? 'Chính xác!' : 'Chưa đúng'}</Text>{!correct && <Text color="dangerInk">Đáp án: {answerText(question)}</Text>}{Boolean(question.explanation) && <Text color="ink">{question.explanation}</Text>}</View>}
     </Screen>
   )
 }

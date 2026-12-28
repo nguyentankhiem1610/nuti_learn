@@ -4,47 +4,59 @@ import { ArrowRight, Flame, Languages, Layers } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ColumnChart } from '../../components/charts/Charts.jsx'
 import { ActivityList } from '../../components/learning/ActivityList.jsx'
-import { ContinueCard } from '../../components/learning/ContinueCard.jsx'
 import { CourseCard } from '../../components/learning/CourseCard.jsx'
-import { Button, Card, CardHeader, EmptyState, PageHeader, QueryBoundary, Sticker } from '../../components/ui/index.js'
-import { useCourses } from '@nuti/shared/react'
+import { LearningPath } from '../../components/learning/LearningPath.jsx'
+import { Button, Card, CardHeader, EmptyState, Progress, QueryBoundary, Sticker } from '../../components/ui/index.js'
+import { useCourse, useCourses } from '@nuti/shared/react'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { cn } from '../../utils/cn.js'
 
-const more = (to, label) => <Link to={to} className="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-ink hover:underline">{label}<ArrowRight className="size-4" aria-hidden /></Link>
+const more = (to, label) => <Link to={to} className="flex shrink-0 items-center gap-1 text-sm font-bold uppercase tracking-wide text-primary-ink hover:underline">{label}<ArrowRight className="size-4" aria-hidden /></Link>
 
 function GoalPanel({ stats }) {
   const done = stats.minutesLeft === 0
   return (
-    <section className="relative flex flex-col justify-between overflow-hidden rounded-card bg-[#1d4ed8] p-6 text-blue-100 sm:p-7 lg:col-span-2">
-      <div className="sm:pr-44">
-        <h2 className="text-[15px] font-medium text-blue-100">Mục tiêu hôm nay</h2>
-        <p className="mt-1 text-4xl font-bold tracking-tight text-white">{stats.todayMinutes}<span className="text-xl font-semibold text-blue-200"> / {stats.goalMinutes} phút</span></p>
-        <div role="progressbar" aria-label="Mục tiêu hôm nay" aria-valuenow={stats.goalPercent} aria-valuemin={0} aria-valuemax={100} className="mt-5 h-3 overflow-hidden rounded-full bg-white/20">
-          <div className="h-full rounded-full bg-[#4ade80]" style={{ width: `${stats.goalPercent}%` }} />
+    <Card as="section" className="flex items-center gap-4 p-5">
+      <Sticker mood={done ? 'celebrate' : 'read'} className="hidden size-28 shrink-0 sm:block" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3"><h2 className="text-lg font-bold">Mục tiêu hôm nay</h2><span className="shrink-0 font-bold text-accent-ink">{stats.todayMinutes} / {stats.goalMinutes} phút</span></div>
+        <Progress value={stats.goalPercent} label="Mục tiêu hôm nay" tone="accent" className="mt-2.5" />
+        <p className="mt-2.5 text-[15px]">{done ? 'Bạn đã hoàn thành mục tiêu. Tuyệt vời!' : `Còn ${stats.minutesLeft} phút nữa. ${stats.vocabulary.due ? `Ôn ${stats.vocabulary.due} thẻ đến hạn là vừa đẹp.` : 'Một bài học ngắn là đủ.'}`}</p>
+        <div className="mt-3.5 flex flex-wrap gap-2.5">
+          <Button to="/app/flashcards" size="sm" icon={Layers}>{stats.vocabulary.due ? `Ôn ${stats.vocabulary.due} thẻ` : 'Mở flashcard'}</Button>
+          <Button to="/app/translate" size="sm" variant="secondary" icon={Languages}>Dịch nhanh</Button>
         </div>
-        <p className="mt-3 text-[15px]">{done ? 'Bạn đã hoàn thành mục tiêu. Tuyệt vời!' : `Còn ${stats.minutesLeft} phút nữa. ${stats.vocabulary.due ? `Ôn ${stats.vocabulary.due} thẻ đến hạn là vừa đẹp.` : 'Một bài học ngắn là đủ.'}`}</p>
       </div>
-      <div className="mt-6 flex flex-wrap gap-2">
-        <Button to="/app/flashcards" variant="inverse" icon={Layers}>{stats.vocabulary.due ? `Ôn ${stats.vocabulary.due} thẻ` : 'Mở flashcard'}</Button>
-        <Button to="/app/translate" icon={Languages} className="bg-white/15! hover:bg-white/25!">Dịch nhanh</Button>
+    </Card>
+  )
+}
+
+/** Khóa đang học, hiện thành đường học ngay trên trang chính. */
+function CurrentCourse({ course: { id }, progress }) {
+  const { course, chapters, doneIds, progress: detail } = useCourse(id)
+  if (!course) return null
+  return (
+    <section>
+      <div className="mb-5 flex items-end justify-between gap-4">
+        <div className="min-w-0"><p className="text-[13px] font-bold uppercase tracking-wide text-muted">Đang học</p><h2 className="text-2xl font-extrabold leading-tight tracking-tight">{course.title}</h2></div>
+        {more(`/app/courses/${id}`, `${progress.completed}/${progress.total} bài`)}
       </div>
-      <Sticker mood={done ? 'celebrate' : 'read'} className="absolute -bottom-3 right-6 hidden size-44 sm:block" />
+      <LearningPath courseId={id} chapters={chapters} lessons={detail.lessons} doneIds={doneIds} />
     </section>
   )
 }
 
 function StreakPanel({ stats }) {
   return (
-    <Card className="flex flex-col justify-between p-6">
+    <Card className="p-5">
       <div className="flex items-start justify-between">
-        <div><h2 className="text-[15px] font-medium text-muted">Chuỗi ngày học</h2><p className="mt-1 text-4xl font-bold tracking-tight text-ink">{stats.streak}<span className="text-xl font-semibold text-muted"> ngày</span></p></div>
+        <div><h2 className="text-[15px] font-bold text-muted">Chuỗi ngày học</h2><p className="mt-1 text-4xl font-extrabold tracking-tight text-ink">{stats.streak}<span className="text-xl font-semibold text-muted"> ngày</span></p></div>
         <Flame className="size-11 fill-warning text-warning" aria-hidden />
       </div>
-      <ul className="mt-6 flex justify-between">
+      <ul className="mt-5 flex justify-between rounded-control bg-sunken p-3">
         {stats.week.map((day, index) => (
           <li key={day.date} className="flex flex-col items-center gap-2 text-xs text-muted">
-            <span className={cn('flex size-8 items-center justify-center rounded-full', day.minutes ? 'bg-warning-soft' : 'border border-dashed border-line-strong')}>{day.minutes > 0 && <Flame className="size-4 fill-warning text-warning" aria-label="Có học" />}</span>
+            <span className={cn('flex size-8 items-center justify-center rounded-full', day.minutes ? 'bg-warning-soft' : 'bg-line')}>{day.minutes > 0 && <Flame className="size-4 fill-warning text-warning" aria-label="Có học" />}</span>
             <span className={index === 6 ? 'font-bold text-ink' : ''}>{day.label}</span>
           </li>
         ))}
@@ -56,10 +68,10 @@ function StreakPanel({ stats }) {
 function VocabularyPanel({ vocabulary }) {
   const parts = [['mastered', 'bg-accent'], ['learning', 'bg-warning'], ['new', 'bg-primary']]
   return (
-    <Card className="p-6">
+    <Card className="p-5">
       <CardHeader title="Vốn từ của bạn" action={more('/app/vocabulary', 'Xem từ')} />
-      <p className="mt-5 text-4xl font-bold tracking-tight text-ink">{vocabulary.mastered}<span className="text-xl font-semibold text-muted"> từ đã thuộc</span></p>
-      <div className="mt-5 flex h-2 gap-0.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
+      <p className="mt-4 text-4xl font-extrabold tracking-tight text-ink">{vocabulary.mastered}<span className="text-xl font-semibold text-muted"> từ đã thuộc</span></p>
+      <div className="mt-5 flex h-4 gap-1 overflow-hidden rounded-full bg-line" aria-hidden>
         {parts.map(([key, color]) => vocabulary[key] > 0 && <span key={key} className={color} style={{ flex: vocabulary[key] }} />)}
       </div>
       <dl className="mt-5 space-y-3">
@@ -72,7 +84,7 @@ function VocabularyPanel({ vocabulary }) {
 }
 
 export default function DashboardPage() {
-  usePageTitle('Tổng quan')
+  usePageTitle('Học')
   const { user } = useAuth()
   const { stats, ...statsQuery } = useStats()
   const courses = useCourses()
@@ -90,21 +102,28 @@ export default function DashboardPage() {
         const suggested = courses.items.filter((item) => item.course.id !== courses.current?.course.id && item.progress.percent < 100).slice(0, 3)
         return (
           <>
-            <PageHeader title={`${greeting()}, ${user.name.split(' ').at(-1)}!`} description={stats.streak ? `Bạn đã học ${stats.streak} ngày liên tiếp với ${stats.xp.toLocaleString('vi-VN')} XP.` : 'Hôm nay là ngày đẹp để bắt đầu một chuỗi học mới.'} />
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-              <GoalPanel stats={stats} />
-              <StreakPanel stats={stats} />
-              <Card className="p-6 lg:col-span-2">
-                <CardHeader title="Thời gian học 7 ngày qua" description={`Tổng cộng ${stats.weekMinutes} phút`}
-                  action={stats.weekChange !== null && <span className="text-sm text-body"><strong className="text-ink">{stats.weekChange > 0 ? '+' : ''}{stats.weekChange}%</strong> so với tuần trước</span>} />
-                <div className="mt-4"><ColumnChart data={stats.week} dataKey="minutes" unit="phút" title="Thời gian học 7 ngày qua" goal={stats.goalMinutes} goalLabel={`Mục tiêu ${stats.goalMinutes} phút`} /></div>
-              </Card>
-              {courses.current ? <ContinueCard {...courses.current} /> : <Card><EmptyState mood="celebrate" title="Bạn đã học hết các khóa" description="Khóa mới sẽ xuất hiện tại đây." /></Card>}
-              <Card className="p-6 lg:col-span-2">
-                <CardHeader title="Hoạt động gần đây" action={more('/app/history', 'Xem lịch sử')} className="mb-2" />
-                {recent.length ? <ActivityList items={recent} /> : <EmptyState mood="read" title="Chưa có hoạt động" description="Học một bài hoặc ôn vài thẻ, kết quả sẽ hiện ở đây." />}
-              </Card>
-              <VocabularyPanel vocabulary={stats.vocabulary} />
+            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_330px] xl:gap-12">
+              <div className="min-w-0 space-y-8">
+                <div>
+                  <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{greeting()}, {user.name.split(' ').at(-1)}!</h1>
+                  <p className="mt-1 text-[15px] text-muted">{stats.streak ? `Bạn đã học ${stats.streak} ngày liên tiếp với ${stats.xp.toLocaleString('vi-VN')} XP.` : 'Hôm nay là ngày đẹp để bắt đầu một chuỗi học mới.'}</p>
+                </div>
+                <GoalPanel stats={stats} />
+                {courses.current ? <CurrentCourse {...courses.current} /> : <Card><EmptyState mood="celebrate" title="Bạn đã học hết các khóa" description="Khóa mới sẽ xuất hiện tại đây." /></Card>}
+              </div>
+              <div className="min-w-0 space-y-5">
+                <StreakPanel stats={stats} />
+                <Card className="p-5">
+                  <CardHeader title="7 ngày qua" description={`${stats.weekMinutes} phút, vạch ngang là mục tiêu`}
+                    action={stats.weekChange !== null && <span className="text-right text-sm text-body"><strong className="text-ink">{stats.weekChange > 0 ? '+' : ''}{stats.weekChange}%</strong><br />so với tuần trước</span>} />
+                  <div className="mt-3"><ColumnChart data={stats.week} dataKey="minutes" unit="phút" title="Thời gian học 7 ngày qua" goal={stats.goalMinutes} height={190} /></div>
+                </Card>
+                <VocabularyPanel vocabulary={stats.vocabulary} />
+                <Card className="p-5">
+                  <CardHeader title="Gần đây" action={more('/app/history', 'Xem lịch sử')} className="mb-2" />
+                  {recent.length ? <ActivityList items={recent} /> : <EmptyState mood="read" title="Chưa có hoạt động" description="Học một bài hoặc ôn vài thẻ, kết quả sẽ hiện ở đây." />}
+                </Card>
+              </div>
             </div>
             {suggested.length > 0 && (
               <section className="mt-10">

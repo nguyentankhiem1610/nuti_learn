@@ -14,7 +14,7 @@ export default function ResetPasswordPage() {
   }
   return (
     <>
-      <h1 className="mb-8 text-3xl font-bold tracking-tight">Đặt mật khẩu mới</h1>
+      <h1 className="mb-8 text-3xl font-extrabold tracking-tight">Đặt mật khẩu mới</h1>
       <PasswordForm onDone={() => navigate('/app')} />
     </>
   )
