@@ -7,7 +7,7 @@ import { useTheme } from '../../contexts/ThemeContext.jsx'
 import { Text } from '../ui/index.js'
 
 /** Thanh điều hướng nổi, lõm cong ở giữa. Mục chính giữa là nút tròn nhô lên. */
-export function TabBar({ state, descriptors, navigation }) {
+export function TabBar({ state, descriptors, emitter, navigateToTab }) {
   const { colors } = useTheme()
   const { bottom } = useSafeAreaInsets()
   const window = useWindowDimensions()
@@ -40,8 +40,8 @@ export function TabBar({ state, descriptors, navigation }) {
           const focused = state.index === index
           const raised = index === center
           const press = () => {
-            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
-            if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params)
+            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
+            if (!focused && !event.defaultPrevented) navigateToTab(route.key)
           }
           return (
             <Pressable key={route.key} accessibilityRole="tab" accessibilityLabel={title} accessibilityState={{ selected: focused }} onPress={press} hitSlop={raised ? { top: tabBar.rise } : undefined}

@@ -37,7 +37,7 @@ export function EmptyState({ mood = 'think', title, description, children }) {
   return (
     <View style={{ alignItems: 'center', gap: 8, paddingVertical: 32, paddingHorizontal: 16 }}>
       <Sticker mood={mood} animation="pop" /><Text size="xl" weight="bold" color="ink" align="center">{title}</Text>
-      {description && <Text color="muted" align="center">{description}</Text>}{children && <View style={{ marginTop: 12, gap: 10 }}>{children}</View>}
+      {description && <Text color="muted" align="center">{description}</Text>}{children && <View style={{ alignSelf: 'stretch', marginTop: 12, gap: 10 }}>{children}</View>}
     </View>
   )
 }
