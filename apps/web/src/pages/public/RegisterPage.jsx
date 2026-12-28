@@ -4,6 +4,7 @@ import { useAuth } from '@nuti/shared/react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
+import { SocialLogin } from '../../components/auth/SocialLogin.jsx'
 import { Button, EmptyState, PasswordField, TextField } from '../../components/ui/index.js'
 import { useAction } from '../../hooks/useAction.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
@@ -36,12 +37,13 @@ export default function RegisterPage() {
         <div>
           <label className="flex cursor-pointer items-start gap-3 text-sm">
             <input type="checkbox" className="mt-0.5 size-4 accent-[var(--nuti-primary)]" {...register('terms')} />
-            Tôi đồng ý để Nuti lưu tiến độ học nhằm cá nhân hóa lịch ôn tập.
+            <span>Tôi đồng ý để Nuti lưu tiến độ học nhằm cá nhân hóa lịch ôn tập, theo <Link to="/privacy" className="font-semibold text-primary-ink hover:underline">chính sách quyền riêng tư</Link>.</span>
           </label>
           {errors.terms && <p className="mt-1.5 text-sm text-danger-ink">{errors.terms.message}</p>}
         </div>
         <Button type="submit" loading={busy} className="w-full">Tạo tài khoản</Button>
       </form>
+      <SocialLogin />
       <p className="mt-8 text-center text-[15px]">Đã có tài khoản? <Link to="/login" className="font-semibold text-primary-ink hover:underline">Đăng nhập</Link></p>
     </>
   )

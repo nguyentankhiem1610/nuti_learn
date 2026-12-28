@@ -1,5 +1,6 @@
 import { MongoClient } from 'mongodb'
 import { contentCollections, userCollections } from '@nuti/shared/schema'
+import { FLOWS, IDENTITIES } from './oauth.js'
 import { REPORTS } from './terms.js'
 
 export async function connectMongo({ mongoUri, mongoDbName }) {
@@ -20,6 +21,16 @@ export async function ensureIndexes(db) {
 
   await db.collection('password_resets').createIndexes([
     { key: { tokenHash: 1 }, unique: true },
+    { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
+  ])
+
+  // Đăng nhập bằng Google và Facebook: tài khoản đã nối, và các lượt đăng nhập đang dở (tự xóa khi hết hạn).
+  await db.collection(IDENTITIES).createIndexes([
+    { key: { key: 1 }, unique: true },
+    { key: { userId: 1 } },
+  ])
+  await db.collection(FLOWS).createIndexes([
+    { key: { key: 1 }, unique: true },
     { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
   ])
 

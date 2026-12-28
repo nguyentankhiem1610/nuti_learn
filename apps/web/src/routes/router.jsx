@@ -1,4 +1,4 @@
-import { lazy } from 'react'
+import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AdminLayout } from '../layouts/AdminLayout.jsx'
 import { AuthLayout } from '../layouts/AuthLayout.jsx'
@@ -22,6 +22,7 @@ export const router = createBrowserRouter([
     errorElement: <NotFoundPage crashed />,
     children: [
       { path: '/', element: <LandingPage /> },
+      { path: 'privacy', element: <Suspense fallback={<Splash />}>{page('public/Privacy')}</Suspense> },
       {
         element: <AuthLayout />,
         children: [

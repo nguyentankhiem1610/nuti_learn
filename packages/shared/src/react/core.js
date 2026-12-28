@@ -22,6 +22,18 @@ export function useAuth() {
   return { ...state, auth, mode }
 }
 
+/** Các cách đăng nhập khác mà máy chủ đã bật, ví dụ ['google', 'facebook']. */
+export function useProviders() {
+  const { auth } = useNuti()
+  const [providers, setProviders] = useState([])
+  useEffect(() => {
+    let active = true
+    auth.listProviders().then((list) => { if (active) setProviders(list) })
+    return () => { active = false }
+  }, [auth])
+  return providers
+}
+
 export function useCollection(name) {
   const collection = useNuti().collections[name]
   const state = useSyncExternalStore(collection.subscribe, collection.getSnapshot, collection.getSnapshot)

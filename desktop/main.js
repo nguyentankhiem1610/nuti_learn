@@ -7,6 +7,8 @@ const { checkForUpdate } = require('./update.js')
 
 const APP_URL = 'https://nutilearn.vercel.app'
 const OFFLINE_PAGE = path.join(__dirname, 'offline.html')
+// Nút đăng nhập Google, Facebook trên web chỉ hiện khi thấy dấu này, vì bản cũ chưa biết nhận kết quả trả về.
+const OAUTH_MARK = 'NutiOAuth/1'
 const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write'])
 
 let win
@@ -16,6 +18,17 @@ const isAppUrl = (url) => URL.canParse(url) && new URL(url).origin === APP_URL
 // Liên kết ra ngoài mở bằng trình duyệt mặc định.
 function openOutside(url) {
   if (/^https?:\/\//i.test(url)) shell.openExternal(url)
+}
+
+// Google chặn đăng nhập trong cửa sổ nhúng, nên trang đăng nhập mở ở trình duyệt mặc định rồi gọi lại
+// ứng dụng bằng nuti://oauth?... Trang web giữ khóa riêng của lượt đó nên chỉ cửa sổ này dùng được mã.
+function loginReturnUrl(argv) {
+  const link = argv.find((item) => item.startsWith('nuti://oauth'))
+  if (!link || !URL.canParse(link)) return null
+  const { searchParams } = new URL(link)
+  const params = new URLSearchParams()
+  for (const key of ['oauth_code', 'oauth_error']) if (searchParams.has(key)) params.set(key, searchParams.get(key))
+  return params.size ? `${APP_URL}/login?${params}` : null
 }
 
 function createWindow() {
@@ -46,20 +59,24 @@ function createWindow() {
     if (isMainFrame && code !== -3) win.loadFile(OFFLINE_PAGE)
   })
 
-  win.loadURL(APP_URL).catch(() => {})
+  webContents.setUserAgent(`${webContents.getUserAgent()} ${OAUTH_MARK}`)
+  win.loadURL(loginReturnUrl(process.argv) ?? APP_URL).catch(() => {})
 }
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, argv) => {
     if (!win) return
+    const url = loginReturnUrl(argv)
+    if (url) win.loadURL(url).catch(() => {})
     if (win.isMinimized()) win.restore()
     win.focus()
   })
   app.on('window-all-closed', () => app.quit())
   app.whenReady().then(() => {
     app.setAppUserModelId('vn.nuti.desktop')
+    if (app.isPackaged) app.setAsDefaultProtocolClient('nuti')
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       { label: 'Sửa', submenu: [{ role: 'undo', label: 'Hoàn tác' }, { role: 'redo', label: 'Làm lại' }, { type: 'separator' }, { role: 'cut', label: 'Cắt' }, { role: 'copy', label: 'Chép' }, { role: 'paste', label: 'Dán' }, { role: 'selectAll', label: 'Chọn tất cả' }] },
       { label: 'Xem', submenu: [{ role: 'reload', label: 'Tải lại' }, { type: 'separator' }, { role: 'zoomIn', label: 'Phóng to' }, { role: 'zoomOut', label: 'Thu nhỏ' }, { role: 'resetZoom', label: 'Cỡ gốc' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Toàn màn hình' }] },

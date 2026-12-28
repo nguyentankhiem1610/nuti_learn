@@ -1,6 +1,7 @@
 import { createId, createSampleTranslator } from '@nuti/shared'
 import { collections, isUserCollection, isValidCollection, userCollections } from '@nuti/shared/schema'
 import { hashPassword, hashToken, randomToken, signJwt, verifyJwt, verifyPassword } from './crypto.js'
+import { createOAuth } from './oauth.js'
 import { createTerms, REPORTS } from './terms.js'
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024
@@ -18,8 +19,8 @@ class HttpError extends Error {
 
 const toPublicUser = (doc) => {
   if (!doc) return null
-  const { _id, passwordHash: _passwordHash, ...rest } = doc
-  return rest
+  const { _id, passwordHash, sessionsFrom: _sessionsFrom, ...rest } = doc
+  return { ...rest, hasPassword: Boolean(passwordHash) }
 }
 
 const stripInternal = (doc) => {
@@ -71,10 +72,39 @@ export function createApiHandler({
   webOrigin = 'http://localhost:5173',
   adminEmail = '',
   translateUrl = '',
+  apiOrigin = 'http://localhost:4000',
+  oauthCredentials = {},
   fetchImpl = globalThis.fetch,
   onResetLink = ({ email, link }) => console.log(`[Nuti Auth] Liên kết đặt lại mật khẩu cho ${email}: ${link}`),
 }) {
   const terms = createTerms({ db, translateUrl, fetchImpl, HttpError })
+
+  const createUser = async ({ name, email, role, ...rest }) => {
+    const now = new Date().toISOString()
+    const userDoc = { id: createId(), name, email, ...rest, role, status: 'active', level: 'A1', createdAt: now }
+    try {
+      await db.collection('users').insertOne({ ...userDoc })
+    } catch (error) {
+      if (error?.code === 11000) throw new HttpError(409, 'Email này đã có tài khoản. Hãy đăng nhập.')
+      throw error
+    }
+    await db.collection(collections.folders).updateOne(
+      { userId: userDoc.id, id: 'folder-general' },
+      {
+        $setOnInsert: {
+          userId: userDoc.id,
+          id: 'folder-general',
+          name: 'Từ vựng chung',
+          color: 'primary',
+          createdAt: now,
+        },
+      },
+      { upsert: true },
+    )
+    return userDoc
+  }
+
+  const oauth = createOAuth({ db, credentials: oauthCredentials, apiOrigin, webOrigin, adminEmail, fetchImpl, createUser, HttpError })
 
   const sendJson = (req, res, status, payload) => {
     const originHeader = resolveCorsOrigin(corsOrigin, req.headers.origin)
@@ -96,6 +126,9 @@ export function createApiHandler({
     if (!payload?.sub) throw new HttpError(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.')
     const user = await db.collection('users').findOne({ id: payload.sub })
     if (!user) throw new HttpError(401, 'Tài khoản không còn tồn tại.')
+    if (user.sessionsFrom && payload.iat < user.sessionsFrom) {
+      throw new HttpError(401, 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.')
+    }
     if (user.status === 'suspended') {
       throw new HttpError(403, 'Tài khoản đang bị tạm khóa. Hãy liên hệ quản trị viên.')
     }
@@ -135,6 +168,34 @@ export function createApiHandler({
       if (segments[0] === 'api' && segments[1] === 'auth') {
         const action = segments[2]
 
+        if (req.method === 'GET' && action === 'providers') {
+          sendJson(req, res, 200, { providers: oauth.providers })
+          return
+        }
+
+        // Google và Facebook trả người dùng về đây, nên trả lời bằng chuyển hướng chứ không phải JSON.
+        if (req.method === 'GET' && segments[3] === 'callback') {
+          const { location, page } = await oauth.callback(action, url.searchParams)
+          const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }
+          if (location) res.writeHead(302, { ...headers, Location: location })
+          else res.writeHead(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8' })
+          res.end(page)
+          return
+        }
+
+        if (req.method === 'POST' && action === 'oauth') {
+          const body = await readJsonBody(req)
+          if (segments[3] === 'start') {
+            sendJson(req, res, 200, await oauth.start(body))
+            return
+          }
+          if (segments[3] === 'finish' || segments[3] === 'confirm') {
+            const { user, confirm } = await oauth[segments[3]](body)
+            sendJson(req, res, 200, user ? { token: signJwt({ sub: user.id }, jwtSecret), user: toPublicUser(user) } : { confirm })
+            return
+          }
+        }
+
         if (req.method === 'POST' && action === 'register') {
           const body = await readJsonBody(req)
           const name = String(body.name ?? '').trim()
@@ -147,39 +208,12 @@ export function createApiHandler({
           const existing = await db.collection('users').findOne({ email })
           if (existing) throw new HttpError(409, 'Email này đã có tài khoản. Hãy đăng nhập.')
 
-          const now = new Date().toISOString()
-          const role = adminEmail && email === adminEmail ? 'admin' : 'learner'
-          const userDoc = {
-            id: createId(),
+          const userDoc = await createUser({
             name,
             email,
             passwordHash: await hashPassword(password),
-            role,
-            status: 'active',
-            level: 'A1',
-            createdAt: now,
-          }
-
-          try {
-            await db.collection('users').insertOne({ ...userDoc })
-          } catch (error) {
-            if (error?.code === 11000) throw new HttpError(409, 'Email này đã có tài khoản. Hãy đăng nhập.')
-            throw error
-          }
-
-          await db.collection(collections.folders).updateOne(
-            { userId: userDoc.id, id: 'folder-general' },
-            {
-              $setOnInsert: {
-                userId: userDoc.id,
-                id: 'folder-general',
-                name: 'Từ vựng chung',
-                color: 'primary',
-                createdAt: now,
-              },
-            },
-            { upsert: true },
-          )
+            role: adminEmail && email === adminEmail ? 'admin' : 'learner',
+          })
 
           const token = signJwt({ sub: userDoc.id }, jwtSecret)
           sendJson(req, res, 201, { token, user: toPublicUser(userDoc), needsConfirmation: false })
@@ -448,6 +482,7 @@ export function createApiHandler({
               throw new HttpError(403, 'Bạn không thể tự xóa tài khoản của chính mình.')
             }
             await col.deleteOne({ id: itemId })
+            await oauth.forget(itemId)
             for (const userCol of Object.values(userCollections)) {
               await db.collection(userCol).deleteMany({ userId: itemId })
             }
