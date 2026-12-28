@@ -64,7 +64,7 @@ export function usePublished(name) {
 
 export function useSettings() {
   const query = useCollection('settings')
-  const settings = useMemo(() => ({ ...defaultSettings, bio: '', ...query.items[0] }), [query.items])
+  const settings = useMemo(() => ({ ...defaultSettings, ...query.items[0] }), [query.items])
   return { ...query, settings, save: (patch) => query.collection.save('settings', query.items.length ? patch : { ...settings, ...patch }) }
 }
 

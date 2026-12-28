@@ -11,8 +11,8 @@ export const demoAdmin = {
 
 export const defaultSettings = {
   id: 'settings',
-  phone: '', level: 'B2', bio: 'Đang ôn IELTS và luyện tiếng Anh cho công việc.',
-  dailyMinutes: 30, dailyWords: 10, targetLevel: 'C1',
+  phone: '', level: 'A1', bio: '',
+  dailyMinutes: 30, dailyWords: 10, targetLevel: 'A2',
   remindDaily: true, remindTime: '20:00', notifyReview: true, notifyCourse: true, notifyEmail: false,
 }
 
@@ -93,5 +93,5 @@ export function buildUserSeed(now = new Date()) {
     { id: 'notice-2', title: 'Bài học tiếp theo', body: 'Thuyết trình và đặt câu hỏi đang chờ bạn.', to: 'courses', read: false, createdAt: addDays(now, -1).toISOString() },
   ]
 
-  return { vocabulary, folders, activities, lessonProgress, translations, exerciseResults, notifications, settings: [defaultSettings] }
+  return { vocabulary, folders, activities, lessonProgress, translations, exerciseResults, notifications, settings: [{ ...defaultSettings, level: 'B2', targetLevel: 'C1', bio: 'Đang ôn IELTS và luyện tiếng Anh cho công việc.' }] }
 }

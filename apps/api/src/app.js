@@ -1,4 +1,4 @@
-import { createId, createSampleTranslator } from '@nuti/shared'
+import { createId, createSampleTranslator, isLive } from '@nuti/shared'
 import { collections, isUserCollection, isValidCollection, userCollections } from '@nuti/shared/schema'
 import { hashPassword, hashToken, randomToken, signJwt, verifyJwt, verifyPassword } from './crypto.js'
 import { createOAuth } from './oauth.js'
@@ -75,8 +75,10 @@ export function createApiHandler({
   apiOrigin = 'http://localhost:4000',
   oauthCredentials = {},
   fetchImpl = globalThis.fetch,
-  onResetLink = ({ email, link }) => console.log(`[Nuti Auth] Liên kết đặt lại mật khẩu cho ${email}: ${link}`),
+  onResetLink,
 }) {
+  // Chưa có dịch vụ gửi email thì ghi liên kết ra log máy chủ để quản trị viên gửi giúp.
+  const sendResetLink = onResetLink ?? (({ email, link }) => console.log(`[Nuti Auth] Liên kết đặt lại mật khẩu cho ${email}: ${link}`))
   const terms = createTerms({ db, translateUrl, fetchImpl, HttpError })
 
   const createUser = async ({ name, email, role, ...rest }) => {
@@ -135,6 +137,20 @@ export function createApiHandler({
     return user
   }
 
+  const findPublishedCourseIds = async () => {
+    const courses = await db.collection(collections.courses).find({ status: 'published' }).toArray()
+    return courses.map((course) => course.id)
+  }
+
+  /** Bài học mà học viên được thấy: khóa đã xuất bản và bài không phải bản nháp. */
+  const findLiveLessons = async () => {
+    const docs = await db.collection(collections.lessons)
+      .find({ courseId: { $in: await findPublishedCourseIds() } })
+      .sort({ createdAt: -1, id: 1 })
+      .toArray()
+    return docs.filter(isLive)
+  }
+
   const requireStaff = (user) => {
     if (!['editor', 'admin'].includes(user.role)) {
       throw new HttpError(403, 'Bạn không có quyền chỉnh sửa nội dung.')
@@ -155,7 +171,12 @@ export function createApiHandler({
 
     try {
       const url = new URL(req.url || '/', 'http://localhost')
-      const segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
+      let segments
+      try {
+        segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
+      } catch {
+        throw new HttpError(400, 'Đường dẫn không hợp lệ.')
+      }
 
       // GET /api/health
       if (req.method === 'GET' && url.pathname === '/api/health') {
@@ -278,8 +299,10 @@ export function createApiHandler({
               createdAt: new Date().toISOString(),
             })
             const link = `${webOrigin}/reset-password?reset_token=${encodeURIComponent(rawToken)}`
-            await onResetLink({ email: user.email, link, token: rawToken })
+            await sendResetLink({ email: user.email, link, token: rawToken })
           }
+          // Trả lời giống nhau dù email có tài khoản hay không, để không lộ ai đã đăng ký.
+          if (!onResetLink) throw new HttpError(503, 'Nuti chưa gửi được email đặt lại mật khẩu. Hãy liên hệ quản trị viên để được giúp.')
           sendJson(req, res, 200, { ok: true })
           return
         }
@@ -343,7 +366,7 @@ export function createApiHandler({
           const text = String(body.text ?? '')
           const [words, lessons] = await Promise.all([
             db.collection(collections.words).find({ status: 'published' }).toArray(),
-            db.collection(collections.lessons).find({}).toArray(),
+            findLiveLessons(),
           ])
           const output = createSampleTranslator({ words, lessons })(text, from)
           sendJson(req, res, 200, { text: output.result, missing: output.missing, quality: output.quality })
@@ -500,13 +523,16 @@ export function createApiHandler({
         const isStaff = ['editor', 'admin'].includes(user.role)
 
         if (req.method === 'GET' && !itemId) {
+          if (!isStaff && name === 'lessons') {
+            sendJson(req, res, 200, (await findLiveLessons()).map(stripInternal))
+            return
+          }
           let filter = {}
           if (!isStaff) {
             if (['words', 'wordSets', 'courses', 'exercises'].includes(name)) {
               filter = { status: 'published' }
-            } else if (name === 'chapters' || name === 'lessons') {
-              const publishedCourses = await db.collection(collections.courses).find({ status: 'published' }).toArray()
-              filter = { courseId: { $in: publishedCourses.map((course) => course.id) } }
+            } else if (name === 'chapters') {
+              filter = { courseId: { $in: await findPublishedCourseIds() } }
             } else if (name === 'questions') {
               const publishedExercises = await db.collection(collections.exercises).find({ status: 'published' }).toArray()
               filter = { exerciseId: { $in: publishedExercises.map((exercise) => exercise.id) } }

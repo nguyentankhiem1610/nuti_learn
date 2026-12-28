@@ -13,9 +13,24 @@ export default function ForgotPasswordPage() {
   const { auth, mode } = useAuth()
   const { busy, run } = useAction()
   const [sentTo, setSentTo] = useState(null)
+  const [unsent, setUnsent] = useState(null)
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(forgotSchema), defaultValues: { email: '' } })
   const submit = async ({ email }) => {
-    if ((await run(() => auth.requestPasswordReset(email))).ok) setSentTo(email)
+    const { ok, result } = await run(() => auth.requestPasswordReset(email).catch((error) => {
+      // Máy chủ chưa nối dịch vụ gửi email: nói rõ, đừng để người dùng ngồi đợi thư.
+      if (error.status === 503) return { unsent: error.message }
+      throw error
+    }))
+    if (ok && result?.unsent) setUnsent(result.unsent)
+    else if (ok) setSentTo(email)
+  }
+
+  if (unsent) {
+    return (
+      <EmptyState mood="think" title="Chưa gửi được email" description={unsent}>
+        <Button to="/login">Về trang đăng nhập</Button>
+      </EmptyState>
+    )
   }
 
   if (sentTo) {

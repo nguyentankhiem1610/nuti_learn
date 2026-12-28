@@ -1,8 +1,8 @@
 import { acceptedAnswers, grade, hasResponse, isPassage, questionTypes, scoreMessage } from '@nuti/shared'
 import { useExercises, useNuti } from '@nuti/shared/react'
-import { Check, CircleCheck, CircleX, RotateCw, X } from 'lucide-react'
+import { ArrowLeft, Check, CircleCheck, CircleX, RotateCw, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Question } from '../../components/learning/Question.jsx'
 import { Button, Card, EmptyState, IconButton, Progress, QueryBoundary, Sticker } from '../../components/ui/index.js'
 import { useAction } from '../../hooks/useAction.js'
@@ -11,7 +11,7 @@ import { cn } from '../../utils/cn.js'
 
 const answerText = (question) => question.type === 'matching' ? question.pairs.map((pair) => `${pair.left} = ${pair.right}`).join(', ') : acceptedAnswers(question)[0]
 
-function Summary({ questions, responses, onRetry }) {
+function Summary({ questions, responses, lesson, onRetry }) {
   const correct = questions.filter((question) => grade(question, responses[question.id])).length
   const percent = Math.round((correct / questions.length) * 100)
   const tiles = [
@@ -32,7 +32,9 @@ function Summary({ questions, responses, onRetry }) {
             </div>
           ))}
         </dl>
-        <div className="mt-8 flex flex-wrap justify-center gap-3"><Button size="lg" variant="secondary" to="/app/exercises">Chọn bài khác</Button><Button size="lg" variant="success" icon={RotateCw} onClick={onRetry}>Làm lại</Button></div>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">{lesson
+          ? <><Button size="lg" variant="secondary" icon={RotateCw} onClick={onRetry}>Làm lại</Button><Button size="lg" variant="success" icon={ArrowLeft} to={lesson}>Về bài học</Button></>
+          : <><Button size="lg" variant="secondary" to="/app/exercises">Chọn bài khác</Button><Button size="lg" variant="success" icon={RotateCw} onClick={onRetry}>Làm lại</Button></>}</div>
       </section>
       <h2 className="mb-3 mt-12 text-xl font-bold">Xem lại từng câu</h2>
       <Card as="ol" className="divide-y divide-line">
@@ -50,6 +52,8 @@ function Player({ exercise, questions, onRetry }) {
   const { study } = useNuti()
   const { busy, run } = useAction()
   const navigate = useNavigate()
+  // Trang bài học gửi kèm địa chỉ của nó, để làm xong thì quay lại đúng bài.
+  const lesson = useLocation().state?.lesson
   const [index, setIndex] = useState(0)
   const [responses, setResponses] = useState({})
   const [checked, setChecked] = useState(false)
@@ -71,13 +75,13 @@ function Player({ exercise, questions, onRetry }) {
     }
     if ((await run(() => study.finishExercise({ exercise, questions, responses, startedAt: startedAt.current }))).ok) setFinished(true)
   }
-  if (finished) return <Summary questions={questions} responses={responses} onRetry={onRetry} />
+  if (finished) return <Summary questions={questions} responses={responses} lesson={lesson} onRetry={onRetry} />
 
   return (
     <form className="flex flex-1 flex-col" onSubmit={(event) => { event.preventDefault(); if (ready && !checked) setChecked(true) }}
       onKeyDown={(event) => { if (event.key === 'Enter' && event.target.tagName === 'TEXTAREA' && !event.shiftKey) { event.preventDefault(); if (ready) setChecked(true) } }}>
       <h1 className="sr-only">{exercise.title}</h1>
-      <div className="mx-auto flex w-full max-w-4xl items-center gap-4 px-4 pt-5 sm:pt-8"><IconButton icon={X} label="Thoát bài tập" onClick={() => navigate('/app/exercises')} /><Progress value={Math.round(((index + (checked ? 1 : 0)) / questions.length) * 100)} label="Tiến độ bài tập" tone="accent" className="flex-1" /><span className="tabular text-[15px] font-bold text-muted">{index + 1}/{questions.length}</span></div>
+      <div className="mx-auto flex w-full max-w-4xl items-center gap-4 px-4 pt-5 sm:pt-8"><IconButton icon={X} label="Thoát bài tập" onClick={() => navigate(lesson ?? '/app/exercises')} /><Progress value={Math.round(((index + (checked ? 1 : 0)) / questions.length) * 100)} label="Tiến độ bài tập" tone="accent" className="flex-1" /><span className="tabular text-[15px] font-bold text-muted">{index + 1}/{questions.length}</span></div>
       <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:py-12">
         <p className="mb-2 text-sm font-bold uppercase tracking-wide text-secondary-ink">{questionTypes[question.type]}</p>
         <Question key={question.id} question={question} response={response} checked={checked} onChange={(value) => setResponses({ ...responses, [question.id]: value })} />
