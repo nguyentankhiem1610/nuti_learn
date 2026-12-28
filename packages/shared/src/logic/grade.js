@@ -34,6 +34,9 @@ export function grade(question, response) {
   return acceptedAnswers(question).some((answer) => normalizeAnswer(answer) === normalizeAnswer(text))
 }
 
+/** Bài đọc dài thì giao diện dành trọn bề ngang cho chữ. */
+export const isPassage = (question) => (question.text ?? '').length > 160
+
 /** Xáo trộn ổn định theo mã, để thứ tự không nhảy khi giao diện vẽ lại. */
 export function stableShuffle(items, seed) {
   let state = [...String(seed)].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 7)

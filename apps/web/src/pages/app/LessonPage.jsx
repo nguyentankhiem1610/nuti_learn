@@ -34,7 +34,7 @@ export default function LessonPage() {
               <Card as="article" className="p-6 sm:p-8 lg:col-span-2">
                 <div className="flex flex-wrap items-center gap-3 text-sm text-muted"><span>Bài {index + 1} trên {progress.total}</span><span className="flex items-center gap-1.5"><Clock className="size-4" aria-hidden />{lesson.minutes} phút</span>{done && <Badge tone="accent"><Check className="size-3.5" aria-hidden />Đã học</Badge>}</div>
                 <h1 className="mt-3 text-3xl font-extrabold tracking-tight">{lesson.title}</h1>
-                <p className="mt-3 max-w-prose text-[17px] leading-relaxed">{lesson.summary}</p>
+                <p className="mt-3 max-w-prose whitespace-pre-line text-[17px] leading-relaxed">{lesson.summary}</p>
                 {lesson.phrases.length > 0 && <section className="mt-8"><h2 className="text-lg font-bold">Mẫu câu trọng tâm</h2><ul className="mt-3 space-y-3">{lesson.phrases.map((phrase) => (
                   <li key={phrase.en} className="flex items-start gap-4 rounded-control border-2 border-line p-4"><SpeakButton text={phrase.en} label="Nghe mẫu câu" /><div><p lang="en" className="text-[17px] font-medium text-ink">{phrase.en}</p><p className="mt-0.5 text-[15px]">{phrase.vi}</p></div></li>
                 ))}</ul></section>}
