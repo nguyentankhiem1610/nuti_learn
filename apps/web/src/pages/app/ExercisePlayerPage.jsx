@@ -1,4 +1,4 @@
-import { acceptedAnswers, grade, hasResponse, questionTypes, scoreMessage } from '@nuti/shared'
+import { acceptedAnswers, grade, hasResponse, isPassage, questionTypes, scoreMessage } from '@nuti/shared'
 import { useExercises, useNuti } from '@nuti/shared/react'
 import { Check, CircleCheck, CircleX, RotateCw, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -39,7 +39,7 @@ function Summary({ questions, responses, onRetry }) {
         {questions.map((question) => {
           const ok = grade(question, responses[question.id])
           const Icon = ok ? CircleCheck : CircleX
-          return <li key={question.id} className="flex gap-3 p-5"><Icon className={cn('mt-0.5 size-5 shrink-0', ok ? 'text-accent-ink' : 'text-danger-ink')} aria-label={ok ? 'Đúng' : 'Sai'} /><div><p className="font-medium text-ink">{question.type === 'listening' ? question.prompt : question.text || question.prompt}</p><p className="mt-1 text-[15px]">Đáp án: <strong className="text-ink">{answerText(question)}</strong></p><p className="mt-1 text-sm text-muted">{question.explanation}</p></div></li>
+          return <li key={question.id} className="flex gap-3 p-5"><Icon className={cn('mt-0.5 size-5 shrink-0', ok ? 'text-accent-ink' : 'text-danger-ink')} aria-label={ok ? 'Đúng' : 'Sai'} /><div><p className="font-medium text-ink">{question.type === 'listening' || isPassage(question) ? question.prompt : question.text || question.prompt}</p><p className="mt-1 text-[15px]">Đáp án: <strong className="text-ink">{answerText(question)}</strong></p><p className="mt-1 text-sm text-muted">{question.explanation}</p></div></li>
         })}
       </Card>
     </div>

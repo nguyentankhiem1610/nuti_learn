@@ -1,5 +1,5 @@
 import { radius } from '@nuti/design-system'
-import { grade, orderingTokens, stableShuffle } from '@nuti/shared'
+import { grade, isPassage, orderingTokens, stableShuffle } from '@nuti/shared'
 import { Volume2 } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -59,8 +59,9 @@ export function Question({ question, ...props }) {
     <View style={{ gap: 18 }}>
       <Text size="xl" weight="bold" color="ink">{question.prompt}</Text>
       {question.type === 'listening' && <Raised accessibilityLabel="Nghe câu" radius={radius.xl} depth={6} edge={colors.primaryEdge} onPress={() => speak(question.text)} style={{ width: 96, height: 90, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}><Volume2 size={42} color="#FFFFFF" strokeWidth={2.4} /></Raised>}
-      {Boolean(question.text) && !['listening', 'fill_blank'].includes(question.type) && <Row gap={14}><Sticker mood="hello" size={84} /><View style={{ flex: 1, borderWidth: 2, borderColor: colors.line, borderRadius: radius.md, padding: 14 }}><Text size="lg" color="ink">{question.text.replace('___', '______')}</Text></View></Row>}
+      {Boolean(question.text) && !['listening', 'fill_blank'].includes(question.type) && <Row gap={14}>{!isPassage(question) && <Sticker mood="hello" size={84} />}<View style={{ flex: 1, borderWidth: 2, borderColor: colors.line, borderRadius: radius.md, padding: 14 }}><Text size="lg" color="ink">{question.text.replace('___', '______')}</Text></View></Row>}
       <Body question={question} {...props} />
+      {question.type === 'listening' && props.checked && <View style={{ gap: 4, borderWidth: 2, borderColor: colors.line, borderRadius: radius.md, padding: 14 }}><Text size="sm" weight="bold" color="muted">Lời thoại</Text><Text size="md" color="ink">{question.text}</Text></View>}
     </View>
   )
 }

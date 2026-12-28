@@ -61,7 +61,7 @@ export const exerciseSchema = z.object({
 })
 export const questionSchema = z.object({
   exerciseId: text('bộ bài tập'), type: z.enum(['multiple_choice', 'fill_blank', 'matching', 'ordering', 'listening', 'translation']),
-  prompt: text('yêu cầu', 300), text: optional(500), answer: optional(500), options: lines,
+  prompt: text('yêu cầu', 300), text: optional(3000), answer: optional(500), options: lines,
   pairs: z.array(z.object({ left: z.string().trim().min(1), right: z.string().trim().min(1, 'Mỗi cặp cần dạng: vế trái = vế phải') })),
   explanation: optional(600), position: number('Thứ tự', 1, 999),
 }).superRefine((data, ctx) => {

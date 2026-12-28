@@ -1,4 +1,4 @@
-import { grade, orderingTokens, stableShuffle } from '@nuti/shared'
+import { grade, isPassage, orderingTokens, stableShuffle } from '@nuti/shared'
 import { Check, X } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '../../utils/cn.js'
@@ -86,6 +86,7 @@ function Matching({ question, response = {}, onChange, checked }) {
 /** Vẽ một câu hỏi theo dạng bài. Việc chấm điểm nằm ở @nuti/shared. */
 export function Question({ question, ...props }) {
   const showsText = question.text && !['fill_blank', 'listening'].includes(question.type)
+  const passage = isPassage(question)
   const Body = question.type === 'matching' ? Matching : question.type === 'ordering' ? Ordering : question.type === 'fill_blank' ? Blank : question.options.length ? Options : Written
   return (
     <>
@@ -93,14 +94,15 @@ export function Question({ question, ...props }) {
       {question.type === 'listening' && <div className="my-6 flex items-center gap-4"><SpeakButton text={question.text} label="Nghe câu" className="press size-20! rounded-card! bg-primary! text-white! [--edge:var(--nuti-primary-edge)] [&_svg]:size-9" /><span className="text-[15px] text-muted">Bấm để nghe, nghe lại bao nhiêu lần cũng được</span></div>}
       {showsText && (
         <div className="mt-6 flex items-center gap-5">
-          <Sticker mood="hello" className="size-24 shrink-0 sm:size-28" />
-          <p className="relative rounded-card border-2 border-line bg-surface px-4 py-3 text-lg leading-relaxed text-ink sm:text-xl">
-            <span className="absolute -left-[8px] top-1/2 size-3 -translate-y-1/2 rotate-45 border-b-2 border-l-2 border-line bg-surface" aria-hidden />
+          {!passage && <Sticker mood="hello" className="size-24 shrink-0 sm:size-28" />}
+          <p className={cn('relative whitespace-pre-line rounded-card border-2 border-line bg-surface px-4 py-3 text-lg leading-relaxed text-ink', passage ? 'w-full' : 'sm:text-xl')}>
+            {!passage && <span className="absolute -left-[8px] top-1/2 size-3 -translate-y-1/2 rotate-45 border-b-2 border-l-2 border-line bg-surface" aria-hidden />}
             {question.text.replace('___', '______')}
           </p>
         </div>
       )}
       <div className="mt-6"><Body question={question} {...props} /></div>
+      {question.type === 'listening' && props.checked && <div className="mt-6 rounded-card border-2 border-line p-4"><p className="text-sm font-bold text-muted">Lời thoại</p><p lang="en" className="mt-1 whitespace-pre-line text-[17px] leading-relaxed text-ink">{question.text}</p></div>}
     </>
   )
 }
