@@ -115,7 +115,7 @@ function createMemoryMongoDb() {
               checkUnique(name, docs, next, hit)
               Object.assign(hit, update.$set)
             }
-            return { matchedCount: 1, modifiedCount: update.$set ? 1 : 0 }
+            return { matchedCount: 1, modifiedCount: update.$set ? 1 : 0, upsertedCount: 0 }
           }
           if (options.upsert) {
             const base = { _id: `oid-${docs.length + 1}`, ...filter, ...update.$setOnInsert, ...update.$set }
