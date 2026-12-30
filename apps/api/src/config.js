@@ -26,6 +26,8 @@ export function loadConfig(env = process.env) {
       google: { clientId: env.GOOGLE_CLIENT_ID?.trim(), clientSecret: env.GOOGLE_CLIENT_SECRET?.trim() },
       facebook: { clientId: env.FACEBOOK_APP_ID?.trim(), clientSecret: env.FACEBOOK_APP_SECRET?.trim() },
     },
+    // Trợ lý Nuti trả lời bằng Gemini. Thiếu khóa thì trợ lý vẫn chạy theo mẫu có sẵn.
+    gemini: { apiKey: env.GEMINI_API_KEY?.trim() || '', model: env.GEMINI_MODEL?.trim() || 'gemini-helium' },
     // Máy chủ dịch, để lưu lại từ mới. Trên Vercel dùng luôn VITE_TRANSLATE_URL đã đặt cho trang web.
     translateUrl: (env.TRANSLATE_URL?.trim() || env.VITE_TRANSLATE_URL?.trim() || '').replace(/\/+$/, ''),
     adminEmail: env.ADMIN_EMAIL?.trim().toLowerCase() || '',

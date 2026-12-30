@@ -14,6 +14,7 @@ const handler = createApiHandler({
   translateUrl: config.translateUrl,
   apiOrigin: config.apiOrigin,
   oauthCredentials: config.oauthCredentials,
+  gemini: config.gemini,
 })
 
 const server = createServer(handler)

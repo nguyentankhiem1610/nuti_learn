@@ -71,7 +71,9 @@ Xem hướng dẫn từng bước đầy đủ (cả MongoDB cài trên máy l�
    npm run make-admin -- email-cua-ban@example.com
    ```
 
-Không bao giờ đặt `MONGODB_URI` hay `JWT_SECRET` vào `.env` của `apps/web` hoặc `apps/mobile`.
+Trợ lý trả lời bằng Gemini: xem **[HUONG_DAN_TRO_LY.md](./HUONG_DAN_TRO_LY.md)**.
+
+Không bao giờ đặt `MONGODB_URI`, `JWT_SECRET` hay `GEMINI_API_KEY` vào `.env` của `apps/web` hoặc `apps/mobile`.
 
 ## Dịch văn bản và tệp
 

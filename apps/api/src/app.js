@@ -1,5 +1,6 @@
 import { createId, createSampleTranslator, isLive } from '@nuti/shared'
 import { collections, isUserCollection, isValidCollection, userCollections } from '@nuti/shared/schema'
+import { createAssistant } from './assistant.js'
 import { hashPassword, hashToken, randomToken, signJwt, verifyJwt, verifyPassword } from './crypto.js'
 import { createOAuth } from './oauth.js'
 import { createTerms, REPORTS } from './terms.js'
@@ -74,12 +75,14 @@ export function createApiHandler({
   translateUrl = '',
   apiOrigin = 'http://localhost:4000',
   oauthCredentials = {},
+  gemini = {},
   fetchImpl = globalThis.fetch,
   onResetLink,
 }) {
   // Chưa có dịch vụ gửi email thì ghi liên kết ra log máy chủ để quản trị viên gửi giúp.
   const sendResetLink = onResetLink ?? (({ email, link }) => console.log(`[Nuti Auth] Liên kết đặt lại mật khẩu cho ${email}: ${link}`))
   const terms = createTerms({ db, translateUrl, fetchImpl, HttpError })
+  const assistant = createAssistant({ db, ...gemini, fetchImpl, HttpError })
 
   const createUser = async ({ name, email, role, ...rest }) => {
     const now = new Date().toISOString()
@@ -182,7 +185,8 @@ export function createApiHandler({
       if (req.method === 'GET' && url.pathname === '/api/health') {
         if (typeof db.command === 'function') await db.command({ ping: 1 })
         // `translator` là false thì từ mới do máy dịch không được lưu, vì API không biết địa chỉ máy dịch.
-        sendJson(req, res, 200, { ok: true, database: 'mongodb', translator: Boolean(translateUrl) })
+        // `assistant` là false thì trợ lý chỉ trả lời theo mẫu, vì API chưa có GEMINI_API_KEY.
+        sendJson(req, res, 200, { ok: true, database: 'mongodb', translator: Boolean(translateUrl), assistant: Boolean(gemini.apiKey) })
         return
       }
 
@@ -370,6 +374,11 @@ export function createApiHandler({
           ])
           const output = createSampleTranslator({ words, lessons })(text, from)
           sendJson(req, res, 200, { text: output.result, missing: output.missing, quality: output.quality })
+          return
+        }
+
+        if (fn === 'assistant') {
+          sendJson(req, res, 200, await assistant.ask({ user, body }))
           return
         }
 

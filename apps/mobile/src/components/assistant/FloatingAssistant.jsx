@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { assistantSuggestions, getAssistantReply } from '@nuti/shared'
+import { assistantNotice, assistantSuggestions, getAssistantReply } from '@nuti/shared'
 import { useNuti } from '@nuti/shared/react'
 import { useRouter } from 'expo-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -109,7 +109,7 @@ export function FloatingAssistant() {
     setMessages((items) => [...items, { role: 'user', text }])
     setBusy(true)
     try {
-      const reply = await getAssistantReply(text, nuti)
+      const reply = await getAssistantReply(text, nuti, messages.slice(1))
       setMessages((items) => [...items, { role: 'assistant', ...reply }])
     } catch {
       setMessages((items) => [...items, { role: 'assistant', text: 'Mình chưa kết nối được dữ liệu. Bạn thử lại nhé.' }])
@@ -163,7 +163,8 @@ export function FloatingAssistant() {
                   <Text style={{ color: colors.primaryInk }}>{item}</Text>
                 </Pressable>
               ))}
-              {busy && <Text style={{ color: colors.muted }}>Đang tìm câu trả lời…</Text>}
+              {messages.length === 1 && nuti.askAssistant && <Text style={{ color: colors.muted, fontSize: 12 }}>{assistantNotice}</Text>}
+              {busy && <Text style={{ color: colors.muted }}>Đang suy nghĩ…</Text>}
             </ScrollView>
             <View style={[styles.composer, { borderColor: colors.line }]}>
               <TextInput value={draft} onChangeText={setDraft} maxLength={500} placeholder="Nhập câu hỏi…" placeholderTextColor={colors.muted}

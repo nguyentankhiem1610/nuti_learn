@@ -11,7 +11,63 @@ const destinations = [
 
 export const assistantSuggestions = ['Tra từ hello', 'Cách ôn flashcard', 'Dịch Hello']
 
-export async function getAssistantReply(input, { collections, translate }) {
+export const assistantNotice = 'Câu hỏi được gửi tới Gemini của Google. AI có thể sai, đừng nhập thông tin riêng tư.'
+
+/** Người dùng muốn tới một trang, chứ không phải hỏi kiến thức có nhắc tới tên trang. */
+const wantsPage = (normalized) => /^(mo|vao|toi|den|cach on|cach mo)\s|\bo dau\b/.test(normalized)
+
+/**
+ * `history` là các tin nhắn trước đó dạng { role, text }.
+ * Từ có đúng trong từ điển và yêu cầu mở trang thì trả lời ngay trên máy, còn lại hỏi trợ lý thông minh.
+ * Không hỏi được thì quay về cách trả lời theo mẫu.
+ */
+export async function getAssistantReply(input, nuti, history = []) {
+  const { askAssistant } = nuti
+  if (!askAssistant) return (await getSampleReply(input, nuti)) ?? help
+
+  const text = input.trim()
+  const normalized = fold(text)
+  const local = (/^tra\s+từ\s/iu.test(text) && await findExactWord(text, nuti).catch(() => null))
+    || (wantsPage(normalized) && openPage(normalized))
+  if (local) return local
+  try {
+    return { text: await askAssistant({ text, history: history.slice(-8).map(({ role, text: said }) => ({ role, text: said })) }) }
+  } catch (error) {
+    const sample = await getSampleReply(input, nuti).catch(() => null)
+    if (sample) return sample
+    // 503: máy chủ chưa có khóa Gemini, trợ lý chỉ biết trả lời theo mẫu.
+    return error.status === 503 ? help : { text: error.message }
+  }
+}
+
+const help = { text: 'Bạn có thể nhập “tra từ hello”, “dịch Hello” hoặc hỏi cách mở Flashcard, Khóa học và Bài tập.' }
+
+const describe = (word) => `${word.word} ${word.ipa ?? ''} · ${word.meanings.join(', ')}`
+
+async function findWords(query, collections) {
+  if (collections.words.getSnapshot().status !== 'ready') await collections.words.load()
+  const state = collections.words.getSnapshot()
+  if (state.error) throw new Error('Không tải được từ điển.')
+  return searchWords(state.items, query)
+}
+
+async function findExactWord(text, { collections }) {
+  const query = text.replace(/^tra\s+từ\s*[:：]?\s*/iu, '')
+  const word = (await findWords(query, collections)).find((item) => fold(item.word) === fold(query))
+  return word ? { text: describe(word), link: destinations[3] } : null
+}
+
+function openPage(normalized) {
+  const destination = destinations.find((item) => item.terms.some((term) => normalized.includes(term)))
+  if (!destination) return null
+  const text = destination.to === '/app/flashcards'
+    ? 'Mở Flashcard, xem từng thẻ rồi chọn mức độ bạn nhớ để Nuti lên lịch ôn tiếp.'
+    : 'Bạn có thể mở trang này để tiếp tục.'
+  return { text, link: destination }
+}
+
+/** Trả lời theo mẫu, không cần trợ lý thông minh. Trả về null khi không hiểu câu hỏi. */
+async function getSampleReply(input, { collections, translate }) {
   const text = input.trim()
   const normalized = fold(text)
   if (/^(xin chao|chao|hello|hi)[!. ]*$/.test(normalized)) {
@@ -29,20 +85,10 @@ export async function getAssistantReply(input, { collections, translate }) {
 
   const lookup = text.match(/^(?:tra\s+từ|nghĩa\s+của|từ\s+vựng)\s*[:：]?\s+(.+)$/iu)
   if (lookup) {
-    if (collections.words.getSnapshot().status !== 'ready') await collections.words.load()
-    const state = collections.words.getSnapshot()
-    if (state.error) throw new Error('Không tải được từ điển.')
-    const matches = searchWords(state.items, lookup[1]).slice(0, 3)
+    const matches = (await findWords(lookup[1], collections)).slice(0, 3)
     if (!matches.length) return { text: 'Mình chưa tìm thấy từ này trong từ điển.', link: destinations[3] }
-    return { text: matches.map((word) => `${word.word} ${word.ipa ?? ''} · ${word.meanings.join(', ')}`).join('\n'), link: destinations[3] }
+    return { text: matches.map(describe).join('\n'), link: destinations[3] }
   }
 
-  const destination = destinations.find((item) => item.terms.some((term) => normalized.includes(term)))
-  if (destination) {
-    const help = destination.to === '/app/flashcards'
-      ? 'Mở Flashcard, xem từng thẻ rồi chọn mức độ bạn nhớ để Nuti lên lịch ôn tiếp.'
-      : 'Bạn có thể mở trang này để tiếp tục.'
-    return { text: help, link: destination }
-  }
-  return { text: 'Bạn có thể nhập “tra từ hello”, “dịch Hello” hoặc hỏi cách mở Flashcard, Khóa học và Bài tập.' }
+  return openPage(normalized)
 }
