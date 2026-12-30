@@ -64,6 +64,8 @@ export const questionSchema = z.object({
   prompt: text('yêu cầu', 300), text: optional(3000), answer: optional(500), options: lines,
   pairs: z.array(z.object({ left: z.string().trim().min(1), right: z.string().trim().min(1, 'Mỗi cặp cần dạng: vế trái = vế phải') })),
   explanation: optional(600), position: number('Thứ tự', 1, 999),
+  image: optional(500).refine((value) => !value || /^(https:\/\/|\/(?!\/))/.test(value), 'Ảnh cần bắt đầu bằng https:// hoặc /'),
+  optionNotes: z.array(z.object({ option: z.string().trim().min(1), note: z.string().trim().min(1, 'Mỗi dòng cần dạng: phương án = giải thích').max(400, 'Mỗi giải thích tối đa 400 ký tự') })).default([]),
 }).superRefine((data, ctx) => {
   const issue = (path, message) => ctx.addIssue({ code: 'custom', path: [path], message })
   if (data.type === 'matching') {
@@ -73,5 +75,6 @@ export const questionSchema = z.object({
   if (!data.answer) issue('answer', 'Nhập đáp án')
   if (data.type === 'multiple_choice' && data.options.length < 2) issue('options', 'Cần ít nhất hai phương án')
   if (data.options.length && data.answer && !data.options.includes(data.answer)) issue('answer', 'Đáp án phải trùng một phương án')
+  if (data.optionNotes.some(({ option }) => !data.options.includes(option))) issue('optionNotes', 'Vế trái phải trùng một phương án')
   if (data.type === 'listening' && !data.text) issue('text', 'Nhập câu sẽ được đọc')
 })

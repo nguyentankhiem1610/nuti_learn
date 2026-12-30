@@ -95,7 +95,7 @@ function Player({ exercise, questions, onRetry }) {
                 <div>
                   <p className="text-2xl font-extrabold">{correct ? 'Chính xác!' : 'Chưa đúng'}</p>
                   {!correct && <p className="mt-0.5 text-[15px]">Đáp án: <strong>{answerText(question)}</strong></p>}
-                  {question.explanation && <p className="mt-0.5 text-[15px] text-ink">{question.explanation}</p>}
+                  {(question.optionNotes?.length || question.explanation) && <p className="mt-0.5 text-[15px] text-ink">{question.optionNotes?.length ? 'Xem vì sao đúng, sai ngay dưới từng phương án.' : question.explanation}</p>}
                 </div>
               </div>
             )}

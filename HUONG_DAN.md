@@ -22,7 +22,8 @@ Expo Go phải hỗ trợ Expo SDK 58. Nếu không, hoặc khi cần thử đ�
 | `npm run api:start` | Chạy máy chủ REST API ở chế độ vận hành |
 | `npm run seed` | Tạo chỉ mục (indexes) và nạp dữ liệu học mẫu vào MongoDB |
 | `npm run lessons` | Thêm khóa "Tiếng Anh cho người mới bắt đầu" vào MongoDB, không đụng tới dữ liệu đã có |
-| `npm run toeic` | Thêm bài học và bài tập vào khóa "TOEIC Cấp Tốc" đã tạo trên web, để ở bản nháp. Thêm `-- --publish` để xuất bản cả khóa lẫn bài tập |
+| `npm run toeic` | Thêm bài học và bài tập vào khóa "TOEIC Cấp Tốc" đã tạo trên web, để ở bản nháp, và bổ sung ảnh cùng giải thích từng đáp án cho câu đã nạp trước đó. Câu bạn đã sửa thì giữ nguyên. Thêm `-- --publish` để xuất bản khóa, bài học và bài tập |
+| `node scripts/toeic-images.mjs` | Vẽ lại ảnh Part 1 trong `apps/web/public/toeic`, cần có Microsoft Edge |
 | `npm run dictionary` | Nạp từ điển Anh – Việt (`apps/api/data`) vào MongoDB |
 | `npm run dictionary:offline` | Đóng gói lại hai bộ từ điển nằm trên máy người dùng, chỉ cần khi `apps/api/data` thay đổi |
 | `npm run make-admin -- <email>` | Cấp quyền quản trị viên (`admin`) cho tài khoản theo email |

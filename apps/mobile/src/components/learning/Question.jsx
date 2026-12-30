@@ -1,15 +1,15 @@
 import { radius } from '@nuti/design-system'
-import { grade, isPassage, orderingTokens, stableShuffle } from '@nuti/shared'
+import { grade, isPassage, noteOf, orderingTokens, pictureOf, stableShuffle } from '@nuti/shared'
 import { Volume2 } from 'lucide-react-native'
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Image, View } from 'react-native'
 import { useTheme } from '../../contexts/ThemeContext.jsx'
 import { haptics } from '../../services/feedback.js'
 import { speak } from '../../services/speech.js'
 import { Input, Raised, Row, Sticker, Text } from '../ui/index.js'
 
 /** state: idle | selected | right | wrong | used */
-function Choice({ state = 'idle', compact, style, children, onPress, ...props }) {
+function Choice({ state = 'idle', compact, note, style, children, onPress, ...props }) {
   const { colors } = useTheme()
   const [border, background, color] = {
     idle: ['line', 'surface', 'ink'], selected: ['primaryLine', 'primarySoft', 'primaryInk'], right: ['accent', 'accentSoft', 'accentInk'],
@@ -17,11 +17,11 @@ function Choice({ state = 'idle', compact, style, children, onPress, ...props })
   }[state]
   return (
     <Raised accessibilityState={{ selected: state === 'selected', disabled: Boolean(props.disabled) }} radius={radius.md} edge={state === 'used' || state === 'empty' ? 'transparent' : colors[border]} onPress={() => { haptics.tap(); onPress() }}
-      style={[{ minHeight: compact ? 44 : 54, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: compact ? 7 : 10, borderWidth: 2, borderColor: colors[border], backgroundColor: colors[background] }, style]} {...props}><Text size="md" weight="semibold" color={color}>{children}</Text></Raised>
+      style={[{ minHeight: compact ? 44 : 54, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: compact ? 7 : 10, borderWidth: 2, borderColor: colors[border], backgroundColor: colors[background] }, style]} {...props}><Text size="md" weight="semibold" color={color}>{children}</Text>{Boolean(note) && <Text color="ink" style={{ marginTop: 4 }}>{note}</Text>}</Raised>
   )
 }
 
-const Options = ({ question, response, onChange, checked }) => <View style={{ gap: 10 }}>{question.options.map((option) => <Choice key={option} disabled={checked} onPress={() => onChange(option)} state={checked && option === question.answer ? 'right' : checked && option === response ? 'wrong' : option === response ? 'selected' : 'idle'}>{option}</Choice>)}</View>
+const Options = ({ question, response, onChange, checked }) => <View style={{ gap: 10 }}>{question.options.map((option) => <Choice key={option} disabled={checked} note={checked && noteOf(question, option)} onPress={() => onChange(option)} state={checked && option === question.answer ? 'right' : checked && option === response ? 'wrong' : option === response ? 'selected' : 'idle'}>{option}</Choice>)}</View>
 
 function Written({ question, response = '', onChange, checked }) {
   const blank = question.type === 'fill_blank'
@@ -52,12 +52,19 @@ function Matching({ question, response = {}, onChange, checked }) {
   )
 }
 
+/** Ảnh của khóa học nằm trên web, nên đường dẫn ngắn cần thêm địa chỉ máy chủ. */
+const imageUri = (src) => (src.startsWith('/') ? `${process.env.EXPO_PUBLIC_API_URL ?? ''}${src}` : src)
+
 export function Question({ question, ...props }) {
   const { colors } = useTheme()
+  // Mất mạng hay ảnh lỗi thì quay về yêu cầu đầy đủ, có lời tả cảnh.
+  const [imageFailed, setImageFailed] = useState(false)
+  const picture = imageFailed ? null : pictureOf(question)
   const Body = question.type === 'matching' ? Matching : question.type === 'ordering' ? Ordering : question.options.length ? Options : Written
   return (
     <View style={{ gap: 18 }}>
-      <Text size="xl" weight="bold" color="ink">{question.prompt}</Text>
+      <Text size="xl" weight="bold" color="ink">{picture?.title ?? question.prompt}</Text>
+      {picture && <Image source={{ uri: imageUri(picture.src) }} accessible accessibilityLabel={picture.alt} resizeMode="contain" onError={() => setImageFailed(true)} style={{ width: '100%', aspectRatio: 3 / 2, borderRadius: radius.md, borderWidth: 2, borderColor: colors.line }} />}
       {question.type === 'listening' && <Raised accessibilityLabel="Nghe câu" radius={radius.xl} depth={6} edge={colors.primaryEdge} onPress={() => speak(question.text)} style={{ width: 96, height: 90, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}><Volume2 size={42} color="#FFFFFF" strokeWidth={2.4} /></Raised>}
       {Boolean(question.text) && !['listening', 'fill_blank'].includes(question.type) && <Row gap={14}>{!isPassage(question) && <Sticker mood="hello" size={84} />}<View style={{ flex: 1, borderWidth: 2, borderColor: colors.line, borderRadius: radius.md, padding: 14 }}><Text size="lg" color="ink">{question.text.replace('___', '______')}</Text></View></Row>}
       <Body question={question} {...props} />
