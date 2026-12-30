@@ -20,6 +20,7 @@ function getHandler() {
       translateUrl: config.translateUrl,
       apiOrigin: config.apiOrigin,
       oauthCredentials: config.oauthCredentials,
+      gemini: config.gemini,
     })
   })().catch((error) => {
     ready = undefined

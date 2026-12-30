@@ -20,6 +20,7 @@ const sections = [
   ['Dữ liệu nằm ở đâu', [
     'Dữ liệu lưu trên MongoDB Atlas, trang web chạy trên Vercel.',
     'Văn bản, tệp và ảnh bạn gửi đi dịch được xử lý bởi máy dịch của Nuti chạy trên Modal.',
+    'Câu bạn hỏi Trợ lý Nuti, cùng vài tin nhắn ngay trước đó và trình độ của bạn, được gửi tới Gemini của Google để trả lời, không kèm tên hay email. Google có thể dùng nội dung này để cải thiện sản phẩm, nên đừng nhập thông tin riêng tư.',
     'Từ và cụm từ ngắn đã dịch có thể được lưu vào kho từ dùng chung, không kèm tên người dịch.',
   ]],
 ]

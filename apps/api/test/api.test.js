@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import test from 'node:test'
 import { deflateRawSync } from 'node:zlib'
-import { createNuti, packDictionary } from '@nuti/shared'
+import { createNuti, getAssistantReply, packDictionary } from '@nuti/shared'
 import * as sampleData from '@nuti/shared/data'
 import { createApiHandler } from '../src/app.js'
 import { loadConfig } from '../src/config.js'
@@ -106,6 +106,13 @@ function createMemoryMongoDb() {
           docs.push(copy)
           return { insertedId: copy._id }
         },
+        async findOneAndUpdate(filter, update) {
+          const docs = getDocs(name)
+          let hit = docs.find((doc) => matchesFilter(doc, filter))
+          if (!hit) docs.push(hit = { ...filter, ...update.$setOnInsert })
+          for (const [key, by] of Object.entries(update.$inc)) hit[key] = (hit[key] ?? 0) + by
+          return { ...hit }
+        },
         async updateOne(filter, update, options = {}) {
           const docs = getDocs(name)
           const hit = docs.find((doc) => matchesFilter(doc, filter))
@@ -206,7 +213,7 @@ test('luồng đầu-cuối MongoDB API: đăng ký, tách dữ liệu người 
 
   // Kiểm tra endpoint health
   const health = await fetch(`${env.apiUrl}/api/health`).then((res) => res.json())
-  assert.deepEqual(health, { ok: true, database: 'mongodb', translator: false })
+  assert.deepEqual(health, { ok: true, database: 'mongodb', translator: false, assistant: false })
 
   // Chạy seed lần 2 vẫn idempotent, không tạo bản ghi trùng
   await seedContent(env.db)
@@ -727,4 +734,72 @@ test('bài nháp trong khóa đã xuất bản, bài tập đi kèm, và quên m
     await assert.rejects(learner.auth.requestPasswordReset(email), (error) => error.status === 503 && /chưa gửi được email/.test(error.message))
   }
   assert.equal((await fetch(`${apiUrl}/api/collections/%E0%A4%A`)).status, 400)
+})
+
+test('trợ lý hỏi Gemini ở máy chủ, giữ kín khóa và vẫn trả lời khi Gemini hỏng', async (t) => {
+  const calls = []
+  let reply = { status: 200, data: { status: 'completed', steps: [
+    { type: 'thought', signature: 'abc' },
+    { type: 'model_output', content: [{ type: 'text', text: '**Since** đi với mốc thời gian.' }] },
+  ] } }
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, headers: options.headers, body: JSON.parse(options.body) })
+    return Response.json(reply.data, { status: reply.status })
+  }
+  const env = await startTestServer({ fetchImpl, gemini: { apiKey: 'khoa-thu', model: 'gemini-helium' } })
+  t.after(() => env.close())
+  const health = await fetch(`${env.apiUrl}/api/health`).then((res) => res.json())
+  assert.equal(health.assistant, true)
+  assert.ok(!JSON.stringify(health).includes('khoa-thu'))
+
+  const anonymous = await fetch(`${env.apiUrl}/api/functions/assistant`, { method: 'POST', body: '{"text":"hi"}' })
+  assert.equal(anonymous.status, 401)
+
+  const nuti = createNuti({ storage: memoryStorage(), apiUrl: env.apiUrl })
+  await nuti.auth.init()
+  await nuti.auth.signUp({ name: 'Minh Anh', email: 'minhanh@nuti.test', password: 'Password123' })
+
+  const history = [{ role: 'user', text: 'for là gì?' }, { role: 'assistant', text: 'for đi với khoảng thời gian.' }]
+  assert.deepEqual(await getAssistantReply('Còn since thì sao?', nuti, history), { text: 'Since đi với mốc thời gian.' })
+  const [{ url, headers, body }] = calls
+  assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/interactions')
+  assert.equal(headers['x-goog-api-key'], 'khoa-thu')
+  assert.equal(body.model, 'gemini-helium')
+  assert.equal(body.store, false)
+  assert.match(body.input, /for là gì\?[\s\S]*Câu hỏi mới:\nCòn since thì sao\?$/)
+  assert.ok(!JSON.stringify(body).includes('minhanh'))
+
+  // Từ có sẵn và yêu cầu mở trang không tốn lượt Gemini
+  const word = (await nuti.collections.words.load(), nuti.collections.words.getSnapshot().items[0].word)
+  assert.ok((await getAssistantReply(`tra từ ${word}`, nuti)).text.startsWith(word))
+  assert.equal((await getAssistantReply('Cách ôn flashcard', nuti)).link.to, '/app/flashcards')
+  assert.equal(calls.length, 1)
+
+  // Khóa sai được Gemini trả về trong một mảng: báo sự cố, không lộ chi tiết
+  reply = { status: 400, data: [{ error: { code: 400, message: 'API key not valid.' } }] }
+  assert.match((await getAssistantReply('Vì sao trời xanh?', nuti)).text, /gặp sự cố/)
+  assert.equal((await getAssistantReply('dịch I am grateful for your support.', nuti)).text, 'Tôi biết ơn sự hỗ trợ của bạn.')
+  reply = { status: 429, data: { error: { code: 'quota_exceeded', message: 'x' } } }
+  assert.match((await getAssistantReply('Vì sao trời xanh?', nuti)).text, /quá nhiều câu hỏi/)
+  reply = { status: 400, data: { error: { code: 'safety', message: 'x' } } }
+  assert.match((await getAssistantReply('Câu bị chặn', nuti)).text, /theo cách khác/)
+  reply = { status: 200, data: { status: 'incomplete', steps: [{ type: 'thought' }] } }
+  assert.match((await getAssistantReply('Câu bị cắt', nuti)).text, /chưa trả lời được/)
+
+  // Hết lượt trong ngày thì không gọi Gemini nữa
+  const usage = env.db.collection('assistant_usage')
+  const { _id } = await usage.findOne({})
+  await usage.updateOne({ _id }, { $set: { count: 100 } })
+  const before = calls.length
+  assert.match((await getAssistantReply('Thêm câu nữa', nuti)).text, /đủ 100 câu/)
+  assert.equal(calls.length, before)
+})
+
+test('chưa có khóa Gemini thì trợ lý trả lời theo mẫu như cũ', async (t) => {
+  const env = await startTestServer()
+  t.after(() => env.close())
+  const nuti = createNuti({ storage: memoryStorage(), apiUrl: env.apiUrl })
+  await nuti.auth.init()
+  await nuti.auth.signUp({ name: 'Minh Anh', email: 'minhanh@nuti.test', password: 'Password123' })
+  assert.match((await getAssistantReply('Vì sao trời xanh?', nuti)).text, /tra từ hello/)
 })

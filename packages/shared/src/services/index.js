@@ -171,6 +171,8 @@ export function createNuti({
     prepare(text) {
       if (server && text.trim().split(/\s+/).length >= 3 && !isShareableTerm(text)) server.warm()
     },
+    /** Hỏi trợ lý thông minh trên máy chủ. Là null ở chế độ demo vì không có máy chủ. */
+    askAssistant: api && (async ({ text, history }) => (await invoke('assistant', { text, history }, { timeout: 40000 })).text),
     /** Báo dịch sai và duyệt bản sửa. Là null ở chế độ demo vì không có máy chủ để gửi tới. */
     reports: api && {
       send: (report) => invoke('report', report),

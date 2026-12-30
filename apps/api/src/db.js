@@ -1,5 +1,6 @@
 import { MongoClient } from 'mongodb'
 import { contentCollections, userCollections } from '@nuti/shared/schema'
+import { USAGE } from './assistant.js'
 import { FLOWS, IDENTITIES } from './oauth.js'
 import { REPORTS } from './terms.js'
 
@@ -33,6 +34,8 @@ export async function ensureIndexes(db) {
     { key: { key: 1 }, unique: true },
     { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
   ])
+
+  await db.collection(USAGE).createIndexes([{ key: { expiresAt: 1 }, expireAfterSeconds: 0 }])
 
   // Từ điển và kho bản dịch dùng _id làm khóa tra nên không cần thêm chỉ mục.
   await db.collection(REPORTS).createIndexes([

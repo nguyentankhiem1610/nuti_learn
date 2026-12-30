@@ -63,7 +63,7 @@ Sáu dạng bài: trắc nghiệm, điền từ, nối từ, sắp xếp câu, n
 
 ### Và còn nữa
 
-- Trợ lý Nuti ở góc màn hình giúp tra từ, dịch nhanh và mở đúng trang cần học.
+- Trợ lý Nuti ở góc màn hình trả lời câu hỏi tiếng Anh bằng Gemini, tra từ, dịch nhanh và mở đúng trang cần học.
 - Giao diện sáng, tối hoặc theo máy.
 - Đăng nhập bằng email hoặc tài khoản Google, tiến độ dùng chung giữa web, Windows và Android.
 - Bản Windows và Android tự báo khi có phiên bản mới.

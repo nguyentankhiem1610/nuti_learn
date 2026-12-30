@@ -1,5 +1,5 @@
 import { useNuti } from '@nuti/shared/react'
-import { assistantSuggestions, getAssistantReply } from '@nuti/shared'
+import { assistantNotice, assistantSuggestions, getAssistantReply } from '@nuti/shared'
 import { Send, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -182,7 +182,7 @@ export function FloatingAssistant() {
     setMessages((items) => [...items, { role: 'user', text }])
     setBusy(true)
     try {
-      const reply = await getAssistantReply(text, nuti)
+      const reply = await getAssistantReply(text, nuti, messages.slice(1))
       setMessages((items) => [...items, { role: 'assistant', ...reply }])
     } catch {
       setMessages((items) => [...items, { role: 'assistant', text: 'Mình chưa kết nối được dữ liệu. Bạn thử lại nhé.' }])
@@ -220,7 +220,8 @@ export function FloatingAssistant() {
             {messages.length === 1 && <div className="flex flex-wrap gap-2">
               {assistantSuggestions.map((item) => <button key={item} type="button" onClick={() => send(item)} className="rounded-control border-2 border-line px-3 py-1.5 font-semibold text-left hover:bg-sunken">{item}</button>)}
             </div>}
-            {busy && <p className="text-muted">Đang tìm câu trả lời…</p>}
+            {messages.length === 1 && nuti.askAssistant && <p className="text-xs text-muted">{assistantNotice}</p>}
+            {busy && <p className="text-muted">Đang suy nghĩ…</p>}
             <div ref={end} />
           </div>
           <form className="flex shrink-0 gap-2 border-t-2 border-line p-3" onSubmit={(event) => { event.preventDefault(); send(draft) }}>
