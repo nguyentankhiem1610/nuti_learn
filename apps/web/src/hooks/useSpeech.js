@@ -14,7 +14,7 @@ export function useSpeech() {
       return setSpeaking(false)
     }
     setSpeaking(true)
-    speak(text, { ...options, onEnd: () => setSpeaking(false) })
+    speak(text, { ...options, onEnd: () => setSpeaking(false), onError: toast.error })
   }, [speaking, toast])
 
   return { speaking, toggle }
