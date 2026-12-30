@@ -1,19 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { goalSchema, profileSchema } from '@nuti/shared'
+import { accentOptions, goalSchema, profileSchema, sameRegion } from '@nuti/shared'
 import { combine, useAuth, useNuti, useSettings, useStats } from '@nuti/shared/react'
 import { BookCheck, Clock, Flame, LogOut, Monitor, Moon, Sun, Zap } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { PasswordForm } from '../../components/PasswordForm.jsx'
-import { Avatar, Button, Card, CardHeader, ConfirmDialog, Input, PageHeader, QueryBoundary, Select, StatTile, Switch, Tabs, Textarea, TextField } from '../../components/ui/index.js'
+import { Avatar, Button, Card, CardHeader, ConfirmDialog, Input, PageHeader, QueryBoundary, Select, SpeakButton, StatTile, Switch, Tabs, Textarea, TextField } from '../../components/ui/index.js'
 import { cefrOptions } from '../../constants/options.js'
 import { useTheme } from '../../contexts/ThemeContext.jsx'
 import { useAction } from '../../hooks/useAction.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
+import { findVoice, getAccent, saveAccent } from '../../services/speech.js'
 import { cn } from '../../utils/cn.js'
 
-const tabs = [{ value: 'profile', label: 'Hồ sơ' }, { value: 'goals', label: 'Mục tiêu' }, { value: 'notifications', label: 'Thông báo' }, { value: 'appearance', label: 'Giao diện' }, { value: 'account', label: 'Tài khoản' }]
+const tabs = [{ value: 'profile', label: 'Hồ sơ' }, { value: 'goals', label: 'Mục tiêu' }, { value: 'notifications', label: 'Thông báo' }, { value: 'appearance', label: 'Giao diện' }, { value: 'voice', label: 'Giọng đọc' }, { value: 'account', label: 'Tài khoản' }]
 const pick = (source, keys) => Object.fromEntries(keys.map((key) => [key, source[key]]))
 
 function ProfileTab({ settings, save }) {
@@ -86,6 +87,30 @@ function AppearanceTab() {
   )
 }
 
+const voiceSamples = [{ lang: 'en-US', title: 'Tiếng Anh', text: 'Practice makes perfect. How was your day?' }, { lang: 'vi-VN', title: 'Tiếng Việt', text: 'Mỗi ngày học một chút.' }]
+
+function VoiceTab() {
+  const [accent, setAccent] = useState(getAccent)
+  const [voices, setVoices] = useState(null)
+  useEffect(() => {
+    let active = true
+    Promise.all(voiceSamples.map(({ lang }) => findVoice(lang))).then((found) => active && setVoices(found))
+    return () => { active = false }
+  }, [accent])
+  const change = (value) => { saveAccent(value); setAccent(value) }
+  const describe = (voice, lang) => {
+    if (!voice) return 'Máy này chưa có giọng đọc cho ngôn ngữ này.'
+    const other = lang === 'en-US' && !sameRegion(voice, accent)
+    return other ? `${voice.name}. Máy chưa có giọng ${accentOptions.find((item) => item.value === accent).label} nên dùng tạm giọng này.` : voice.name
+  }
+  return (
+    <Card className="max-w-3xl p-6"><CardHeader title="Giọng đọc" description="Nuti tự chọn giọng tự nhiên nhất mà máy này có. Áp dụng cho trình duyệt này." />
+      <div role="group" aria-label="Chọn giọng tiếng Anh" className="mt-5 grid grid-cols-2 gap-3">{accentOptions.map(({ value, label }) => <button key={value} type="button" aria-pressed={accent === value} onClick={() => change(value)} className={cn('rounded-card border p-4 font-medium', accent === value ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line-strong text-ink hover:bg-sunken')}>{label}</button>)}</div>
+      {voices && <ul className="mt-4 divide-y divide-line">{voiceSamples.map(({ lang, title, text }, index) => <li key={lang} className="flex items-center justify-between gap-4 py-3.5"><div><p className="text-[15px] font-medium text-ink">{title}</p><p className="text-sm text-muted">{describe(voices[index], lang)}</p></div><SpeakButton text={text} lang={lang} label={`Nghe thử ${title}`} /></li>)}</ul>}
+    </Card>
+  )
+}
+
 function AccountTab() {
   const { user, auth, mode } = useAuth()
   const { clearLearningData } = useNuti()
@@ -108,7 +133,7 @@ export default function SettingsPage() {
   const [params, setParams] = useSearchParams()
   const { settings, save, ...query } = useSettings()
   const tab = tabs.some((item) => item.value === params.get('tab')) ? params.get('tab') : 'profile'
-  const Panel = { profile: ProfileTab, goals: GoalsTab, notifications: NotificationsTab, appearance: AppearanceTab, account: AccountTab }[tab]
+  const Panel = { profile: ProfileTab, goals: GoalsTab, notifications: NotificationsTab, appearance: AppearanceTab, voice: VoiceTab, account: AccountTab }[tab]
   return (
     <>
       <PageHeader title="Hồ sơ và cài đặt" />

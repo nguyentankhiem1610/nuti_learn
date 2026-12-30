@@ -1,4 +1,4 @@
-import { initials } from '@nuti/shared'
+import { accentOptions, initials, sameRegion } from '@nuti/shared'
 import { combine, useAuth, useNuti, useSettings, useStats } from '@nuti/shared/react'
 import { useEffect, useState } from 'react'
 import { AppState, Linking, Switch, View } from 'react-native'
@@ -7,6 +7,7 @@ import { useTheme } from '../../contexts/ThemeContext.jsx'
 import { useAction } from '../../hooks/useAction.js'
 import { confirm, notify } from '../../services/feedback.js'
 import { cancelReminder, remindersAllowed, requestReminders, scheduleReminder } from '../../services/reminders.js'
+import { findVoice, getAccent, saveAccent, speak } from '../../services/speech.js'
 
 const times = ['07:00', '12:00', '18:00', '20:00', '21:30']
 const asOptions = (values, label = String) => values.map((value) => ({ value, label: label(value) }))
@@ -20,6 +21,19 @@ function useReminderPermission() {
     return () => subscription.remove()
   }, [])
   return [allowed, setAllowed]
+}
+
+function VoiceSection() {
+  const [accent, setAccent] = useState(null)
+  useEffect(() => { getAccent().then(setAccent) }, [])
+  const change = async (value) => {
+    setAccent(value)
+    await saveAccent(value)
+    const voice = await findVoice('en-US')
+    if (voice && !sameRegion(voice, value)) notify('Máy chưa có giọng này nên Nuti dùng tạm giọng tiếng Anh khác.')
+    speak('Practice makes perfect.')
+  }
+  return <Section title="Giọng đọc tiếng Anh"><Chips value={accent} onChange={change} options={accentOptions} /></Section>
 }
 
 export default function ProfileScreen() {
@@ -66,6 +80,7 @@ export default function ProfileScreen() {
           </>
         )}
       </QueryBoundary>
+      <VoiceSection />
       <Section title="Giao diện"><Chips value={preference} onChange={changeTheme} options={[{ value: 'system', label: 'Theo máy' }, { value: 'light', label: 'Sáng' }, { value: 'dark', label: 'Tối' }]} /></Section>
       <View style={{ gap: 10 }}><Button variant="secondary" title="Đăng xuất" onPress={signOut} /><Button variant="danger" title="Xóa dữ liệu học" onPress={clear} /></View>
     </Screen>

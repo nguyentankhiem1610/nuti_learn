@@ -3,7 +3,7 @@ import test from 'node:test'
 import { deflateRawSync } from 'node:zlib'
 import * as data from '../src/data/index.js'
 import {
-  accentDistance, buildQueue, cardStatus, computeStats, createNuti, explainGrammar, grade, isNewerVersion, openDictionary, orderingTokens, packDictionary, schedule, searchWords,
+  accentDistance, buildQueue, cardStatus, computeStats, createNuti, explainGrammar, grade, isNewerVersion, openDictionary, orderingTokens, packDictionary, pickVoice, schedule, searchWords, speechChunks,
 } from '../src/index.js'
 
 const memoryStorage = () => {
@@ -209,4 +209,40 @@ test('tìm trong bộ từ điển lớn: từ thông dụng trước, chia tran
   assert.equal((await collect('')).length, 505)
   assert.deepEqual(await collect('', { accept: (entry) => entry.entries[0].pos === 'noun' }), ['zoo'])
   assert.deepEqual(await collect('khongco'), [])
+})
+
+test('chọn giọng đọc đúng ngôn ngữ, đúng vùng và tự nhiên nhất', () => {
+  const web = (name, lang, localService = true) => ({ name, lang, localService })
+  const edge = [web('Microsoft David', 'en-US'), web('Microsoft Sonia Online (Natural)', 'en-GB', false), web('Microsoft Ava Online (Natural)', 'en-US', false)]
+  assert.equal(pickVoice(edge, 'en-US').name, 'Microsoft Ava Online (Natural)')
+  assert.equal(pickVoice(edge, 'en-US', { online: false }).name, 'Microsoft David')
+  assert.equal(pickVoice(edge, 'en-GB').name, 'Microsoft Sonia Online (Natural)')
+  assert.equal(pickVoice(edge, 'vi-VN'), null, 'không đọc tiếng Việt bằng giọng Anh')
+  assert.equal(pickVoice([web('Albert', 'en-US'), web('Samantha', 'en-US')], 'en-US').name, 'Samantha')
+  assert.equal(pickVoice([web('Karen', 'en-AU'), web('Zira', 'en_US')], 'en-GB').name, 'Zira')
+
+  const android = ['vi-VN-language', 'en-us-x-iol-network', 'en-us-x-iol-local', 'en-US-language', 'en-GB-language'].map((id) => ({
+    identifier: id, name: id, quality: 'Enhanced', language: id.startsWith('vi') ? 'vi-VN' : /gb/i.test(id) ? 'en-GB' : 'en-US',
+  }))
+  assert.equal(pickVoice(android, 'en-US').identifier, 'en-US-language')
+  assert.equal(pickVoice(android, 'en-GB').identifier, 'en-GB-language')
+  assert.equal(pickVoice(android, 'vi-VN').identifier, 'vi-VN-language')
+
+  const ios = [
+    { identifier: 'com.apple.speech.synthesis.voice.Bahh', name: 'Bahh', quality: 'Default', language: 'en-US' },
+    { identifier: 'com.apple.eloquence.en-US.Eddy', name: 'Eddy', quality: 'Default', language: 'en-US' },
+    { identifier: 'com.apple.voice.compact.en-US.Samantha', name: 'Samantha', quality: 'Default', language: 'en-US' },
+    { identifier: 'com.apple.voice.enhanced.en-US.Evan', name: 'Evan', quality: 'Enhanced', language: 'en-US' },
+  ]
+  assert.equal(pickVoice(ios, 'en-US').name, 'Evan')
+  assert.equal(pickVoice(ios.slice(0, 3), 'en-US').name, 'Samantha')
+})
+
+test('cắt văn bản dài để đọc mà không mất chữ', () => {
+  assert.deepEqual(speechChunks('  Hello   there. '), ['Hello there.'])
+  assert.deepEqual(speechChunks('   '), [])
+  const long = 'Mr. Smith went to the market, bought some apples, and came home. '.repeat(12).trim() + ' ' + 'x'.repeat(400)
+  const chunks = speechChunks(long)
+  assert.ok(chunks.every((chunk) => chunk.length <= 180))
+  assert.equal(chunks.join('').replaceAll(' ', ''), long.replaceAll(' ', ''))
 })
