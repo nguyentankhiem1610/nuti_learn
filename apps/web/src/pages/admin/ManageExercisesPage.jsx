@@ -37,7 +37,10 @@ export default function ManageExercisesPage() {
               { name: 'options', label: 'Phương án', type: 'lines', hint: 'Mỗi dòng một phương án. Dạng nghe có thể để trống để học viên tự gõ.', when: (values) => ['multiple_choice', 'listening'].includes(values.type) },
               { name: 'pairs', label: 'Các cặp cần nối', type: 'pairs', keys: ['left', 'right'], hint: 'Mỗi dòng một cặp, dạng: resilient = kiên cường', when: (values) => values.type === 'matching' },
               { name: 'answer', label: 'Đáp án', type: 'textarea', hint: 'Ngăn các đáp án chấp nhận được bằng dấu |', when: not('matching') },
-              { name: 'explanation', label: 'Giải thích', type: 'textarea' }, { name: 'position', label: 'Thứ tự', type: 'number', default: 1 },
+              { name: 'explanation', label: 'Giải thích', type: 'textarea' },
+              { name: 'optionNotes', label: 'Giải thích từng phương án', type: 'pairs', keys: ['option', 'note'], hint: 'Không bắt buộc. Mỗi dòng một phương án, dạng: B = vì sao đúng hoặc sai', when: (values) => ['multiple_choice', 'listening'].includes(values.type) },
+              { name: 'image', label: 'Ảnh', wide: true, hint: 'Không bắt buộc. Địa chỉ ảnh bắt đầu bằng https://' },
+              { name: 'position', label: 'Thứ tự', type: 'number', default: 1 },
             ]}
             columns={[{ label: 'Câu hỏi', render: (item) => <>{item.text || item.pairs.map((pair) => pair.left).join(', ') || item.prompt}<span className="block text-sm font-normal text-muted">{item.prompt}</span></> }, { label: 'Dạng', render: (item) => <Badge tone="secondary">{questionTypes[item.type]}</Badge> }, { label: 'Bộ bài', render: (item) => titleOf(item.exerciseId) }]} />
         )}

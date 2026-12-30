@@ -58,3 +58,15 @@ export const scoreMessage = (percent) => {
   if (percent >= 40) return 'Khá ổn, xem lại các câu sai rồi thử lần nữa.'
   return 'Bài này hơi khó. Xem lại giải thích rồi làm lại nhé.'
 }
+
+const SCENE = /^Hình dung bức ảnh: (.+?) (Nghe bốn câu .+)$/s
+
+/** Câu Part 1 lưu cả lời tả cảnh cho ứng dụng bản cũ. Có ảnh rồi thì tách lời tả ra khỏi yêu cầu, chỉ dùng làm chữ thay ảnh. */
+export function pictureOf({ image, prompt }) {
+  if (!image) return null
+  const [, scene] = prompt.match(SCENE) ?? []
+  return { src: image, title: scene ? 'Nhìn ảnh, nghe bốn câu và chọn câu tả đúng.' : prompt, alt: scene ?? 'Ảnh của câu hỏi' }
+}
+
+/** Lời giải thích riêng của một phương án, chuỗi rỗng nếu chưa có. */
+export const noteOf = (question, option) => question.optionNotes?.find((item) => item.option === option)?.note ?? ''

@@ -61,7 +61,7 @@ function Player({ exercise, questions, onRetry }) {
   return (
     <Screen footerTone={checked ? (correct ? 'accentSoft' : 'dangerSoft') : undefined} footer={(
       <View style={{ gap: 14 }}>
-        {checked && <View accessibilityLiveRegion="polite" style={{ gap: 3, paddingRight: 72 }}><Row gap={8}>{correct ? <CircleCheck size={26} color={colors.accentInk} strokeWidth={2.6} /> : <CircleX size={26} color={colors.dangerInk} strokeWidth={2.6} />}<Text size="xl" weight="bold" color={correct ? 'accentInk' : 'dangerInk'}>{correct ? 'Chính xác!' : 'Chưa đúng'}</Text></Row>{!correct && <Text weight="semibold" color="dangerInk">Đáp án: {answerText(question)}</Text>}{Boolean(question.explanation) && <Text color="ink">{question.explanation}</Text>}</View>}
+        {checked && <View accessibilityLiveRegion="polite" style={{ gap: 3, paddingRight: 72 }}><Row gap={8}>{correct ? <CircleCheck size={26} color={colors.accentInk} strokeWidth={2.6} /> : <CircleX size={26} color={colors.dangerInk} strokeWidth={2.6} />}<Text size="xl" weight="bold" color={correct ? 'accentInk' : 'dangerInk'}>{correct ? 'Chính xác!' : 'Chưa đúng'}</Text></Row>{!correct && <Text weight="semibold" color="dangerInk">Đáp án: {answerText(question)}</Text>}{Boolean(question.optionNotes?.length || question.explanation) && <Text color="ink">{question.optionNotes?.length ? 'Xem vì sao đúng, sai ngay dưới từng phương án.' : question.explanation}</Text>}</View>}
         {checked ? <Button variant={correct ? 'success' : 'wrong'} title={last ? 'Xem kết quả' : 'Câu tiếp theo'} loading={busy} onPress={next} /> : <Button variant="success" title="Kiểm tra" disabled={!hasResponse(question, response)} onPress={check} />}
       </View>
     )}>

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import test from 'node:test'
-import { exerciseSchema, grade, lessonSchema, questionSchema } from '@nuti/shared'
+import { exerciseSchema, grade, lessonSchema, pictureOf, questionSchema } from '@nuti/shared'
 import * as sample from '@nuti/shared/data'
 import * as beginner from '../src/content/beginner.js'
 import * as toeic from '../src/content/toeic/index.js'
@@ -17,8 +18,10 @@ function memoryDb(initial = {}) {
       const docs = (store[name] ??= [])
       return {
         find: (filter) => ({ toArray: async () => docs.filter((doc) => matches(doc, filter)) }),
-        async updateOne({ id }, { $setOnInsert }) {
-          if (docs.some((doc) => doc.id === id)) return { upsertedCount: 0 }
+        async updateOne({ id }, { $setOnInsert, $set }) {
+          const found = docs.find((doc) => doc.id === id)
+          if (found) Object.assign(found, $set)
+          if (found || !$setOnInsert) return { upsertedCount: 0 }
           docs.push({ ...$setOnInsert })
           return { upsertedCount: 1 }
         },
@@ -80,6 +83,23 @@ test('Part 1 và Part 2 không hiện lời thoại, đáp án chữ cái khớp
   }
 })
 
+test('phương án nào cũng có giải thích riêng, câu Part 1 nào cũng có ảnh', () => {
+  for (const question of toeic.questions) {
+    assert.deepEqual(question.optionNotes.map((item) => item.option), question.options, question.id)
+    assert.equal(new Set(question.optionNotes.map((item) => item.note)).size, question.options.length, question.id)
+    for (const { option, note } of question.optionNotes) {
+      assert.ok(!option.includes('=') && !note.includes('undefined') && note.trim(), question.id)
+      if (/^toeic-p[1-4]-/.test(question.id)) assert.match(note, /Đúng|Sai|Bẫy|Đây là/, question.id)
+      if (/^toeic-p[12]-/.test(question.id)) assert.ok(question.text.includes(`${option}. ${note.match(/^"(.+?)" /)[1]}`), question.id)
+    }
+    if (question.id.startsWith('toeic-p1')) {
+      assert.ok(existsSync(new URL(`../../web/public${question.image}`, import.meta.url)), question.image)
+      const picture = pictureOf(question)
+      assert.ok(picture.alt.length > 20 && !picture.title.includes(picture.alt), question.id)
+    } else assert.equal(question.image, undefined)
+  }
+})
+
 test('mỗi chỗ trống Part 5 và Part 6 có đủ dấu', () => {
   for (const { id, text, prompt } of toeic.questions) {
     if (id.startsWith('toeic-p5')) assert.equal(text.split('___').length, 2, id)
@@ -102,9 +122,46 @@ test('nạp TOEIC vào khóa có sẵn, chạy lại không trùng, xuất bản
   assert.deepEqual(db.store, before)
 
   const published = await publishToeic(db)
-  assert.deepEqual([published.exercises, published.courses], [toeic.exercises.length, 1])
+  assert.deepEqual([published.exercises, published.lessons, published.courses], [toeic.exercises.length, 0, 1])
   assert.equal(db.store.exercises.find((item) => item.id === 'nhap-khac').status, 'draft')
-  await assert.rejects(loadToeic(db), /Bản nháp/)
+})
+
+test('khóa đã xuất bản: bổ sung câu cũ, giữ chỗ quản trị viên đã sửa, bài mới để nháp', async () => {
+  // Dựng lại dữ liệu của lần nạp đầu: chỉ có bài cũ, chưa có ảnh và giải thích từng phương án.
+  const old = (id) => toeic.firstPositions.has(`${id}-lesson`)
+  const store = adminMade()
+  store.courses[0].status = 'published'
+  store.lessons = toeic.lessons.filter((item) => old(item.exerciseId)).map(({ chapterTitle: _title, ...item }) => ({ ...item, courseId: 'khoa-1', position: toeic.firstPositions.get(item.id) }))
+  store.exercises = toeic.exercises.filter((item) => old(item.id)).map((item) => ({ ...item, status: 'published' }))
+  store.questions = toeic.questions.filter((item) => old(item.exerciseId)).map(({ image: _image, optionNotes: _notes, ...item }) => ({ ...item }))
+  const [first, second, third] = store.questions
+  first.prompt = 'Quản trị viên đã sửa'
+  second.explanation = 'Lời giải thích riêng'
+  third.image = 'https://vi-du.vn/anh.png'
+  store.lessons.at(-1).position = 500
+  const db = memoryDb(store)
+
+  const result = await loadToeic(db)
+  const oldCount = store.questions.length
+  assert.deepEqual([result.filled, result.edited], [oldCount - 1, 1])
+  assert.deepEqual(result.added, { questions: toeic.questions.length - oldCount, exercises: toeic.exercises.length - store.exercises.length, lessons: toeic.lessons.length - store.lessons.length })
+  const question = (id) => db.store.questions.find((item) => item.id === id)
+  assert.equal(question(first.id).optionNotes, undefined)
+  assert.equal(question(second.id).explanation, 'Lời giải thích riêng')
+  assert.equal(question(second.id).optionNotes.length, 4)
+  assert.equal(question(third.id).image, 'https://vi-du.vn/anh.png')
+
+  for (const lesson of db.store.lessons) {
+    assert.equal(lesson.status, old(lesson.exerciseId) ? undefined : 'draft', lesson.id)
+    if (lesson.position !== 500) assert.equal(lesson.position, toeic.lessons.find((item) => item.id === lesson.id).position, lesson.id)
+  }
+  const before = structuredClone(db.store)
+  assert.deepEqual((await loadToeic(db)).added, { questions: 0, exercises: 0, lessons: 0 })
+  assert.deepEqual(db.store, before)
+
+  const published = await publishToeic(db)
+  assert.deepEqual([published.exercises, published.lessons, published.courses], [result.added.exercises, result.added.lessons, 0])
+  assert.ok(db.store.lessons.every((lesson) => lesson.status !== 'draft'))
 })
 
 test('dừng và không ghi gì khi khóa hoặc chương thiếu, trùng tên', async () => {

@@ -1,6 +1,6 @@
-import { grade, isPassage, orderingTokens, stableShuffle } from '@nuti/shared'
+import { grade, isPassage, noteOf, orderingTokens, pictureOf, stableShuffle } from '@nuti/shared'
 import { Check, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from '../../utils/cn.js'
 import { Input, SpeakButton, Sticker, Textarea } from '../ui/index.js'
 
@@ -11,15 +11,20 @@ const right = 'border-accent bg-accent-soft text-accent-ink [--edge:var(--nuti-a
 const wrong = 'border-danger bg-danger-soft text-danger-ink [--edge:var(--nuti-danger)]'
 
 function Options({ question, response, onChange, checked }) {
+  const group = useRef(null)
+  const explained = checked && Boolean(question.optionNotes?.length)
+  // Thanh kết quả che gần nửa màn hình điện thoại, nên đưa phần giải thích lên đầu trang.
+  useEffect(() => { if (explained) group.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, [explained])
   return (
-    <div role="group" aria-label="Các phương án" className="grid grid-cols-1 gap-3">
+    <div ref={group} role="group" aria-label="Các phương án" className="grid scroll-mt-4 grid-cols-1 gap-3">
       {question.options.map((option) => {
         const isAnswer = option === question.answer
         const isPicked = option === response
+        const note = checked && noteOf(question, option)
         return (
           <button key={option} type="button" lang="en" disabled={checked} aria-pressed={isPicked} onClick={() => onChange(option)}
             className={cn(choice, 'flex items-center justify-between gap-3', checked && isAnswer ? right : checked && isPicked ? wrong : isPicked ? selected : idle)}>
-            {option}{checked && isAnswer && <Check className="size-5 shrink-0" aria-label="Đáp án đúng" />}{checked && isPicked && !isAnswer && <X className="size-5 shrink-0" aria-label="Bạn chọn sai" />}
+            <span className="min-w-0">{option}{note && <span lang="vi" className="mt-1 block text-[15px] font-normal leading-relaxed text-ink">{note}</span>}</span>{checked && isAnswer && <Check className="size-5 shrink-0" aria-label="Đáp án đúng" />}{checked && isPicked && !isAnswer && <X className="size-5 shrink-0" aria-label="Bạn chọn sai" />}
           </button>
         )
       })}
@@ -87,10 +92,14 @@ function Matching({ question, response = {}, onChange, checked }) {
 export function Question({ question, ...props }) {
   const showsText = question.text && !['fill_blank', 'listening'].includes(question.type)
   const passage = isPassage(question)
+  // Mất mạng hay ảnh lỗi thì quay về yêu cầu đầy đủ, có lời tả cảnh.
+  const [imageFailed, setImageFailed] = useState(false)
+  const picture = imageFailed ? null : pictureOf(question)
   const Body = question.type === 'matching' ? Matching : question.type === 'ordering' ? Ordering : question.type === 'fill_blank' ? Blank : question.options.length ? Options : Written
   return (
     <>
-      <h2 className="text-2xl font-extrabold leading-snug sm:text-[28px]">{question.prompt}</h2>
+      <h2 className="text-2xl font-extrabold leading-snug sm:text-[28px]">{picture?.title ?? question.prompt}</h2>
+      {picture && <img src={picture.src} alt={picture.alt} width={960} height={640} onError={() => setImageFailed(true)} className="mx-auto mt-6 h-auto w-full max-w-md rounded-card border-2 border-line" />}
       {question.type === 'listening' && <div className="my-6 flex items-center gap-4"><SpeakButton text={question.text} label="Nghe câu" className="press size-20! rounded-card! bg-primary! text-white! [--edge:var(--nuti-primary-edge)] [&_svg]:size-9" /><span className="text-[15px] text-muted">Bấm để nghe, nghe lại bao nhiêu lần cũng được</span></div>}
       {showsText && (
         <div className="mt-6 flex items-center gap-5">
